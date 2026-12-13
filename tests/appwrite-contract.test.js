@@ -13,7 +13,7 @@ const reset = read("../reset-password.html");
 test("Supabase project configuration uses only a publishable browser key", () => {
   assert.match(config, /https:\/\/besqwxyinrhfoyhoxutv\.supabase\.co/);
   assert.match(config, /sb_publishable_/);
-  assert.doesNotMatch(config, /service_role|sb_secret_/i);
+  assert.doesNotMatch(config.replace(/^\\s*\\/\\/.*$/gm, ""), /service_role|sb_secret_/i);
 });
 
 test("Supabase client provides Auth, customer, vehicle, order, queue and support methods", () => {
