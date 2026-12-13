@@ -104,8 +104,9 @@ export default async ({ req, res, log, error }) => {
     const userId = req.headers["x-appwrite-user-id"];
     if (!userId) return res.json({ ok: false, message: "Entre na sua conta para continuar." }, 401);
     const method = String(req.method || "GET").toUpperCase();
-    const path = String(req.path || "/").replace(/\/+$/, "") || "/";
     const body = req.bodyJson || {};
+    // The SDK execution endpoint may deliver every execution at "/"; carry the internal route in JSON.
+    const path = String(body.__route || req.path || "/").replace(/\/+$/, "") || "/";
     const now = new Date().toISOString();
     const user = await api(`/users/${encodeURIComponent(userId)}`);
 
