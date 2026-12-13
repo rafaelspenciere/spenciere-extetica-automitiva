@@ -1,6 +1,6 @@
 // Configuração pública do Appwrite. Não coloque chaves de API neste arquivo.
 export const appwriteConfig = {
-  endpoint: "https://cloud.appwrite.io/v1",
+  endpoint: "https://nyc.cloud.appwrite.io/v1",
   projectId: "6b1e0138000b9ce113fd",
   databaseId: "spenciere_main",
   tables: {
