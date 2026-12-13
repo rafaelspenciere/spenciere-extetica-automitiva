@@ -46,18 +46,18 @@ function queryUrl(path, queries = []) {
   for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
   return url.pathname + url.search;
 }
-async function listRows(tableId, queries = []) {
+async function listRows(api, tableId, queries = []) {
   return api(queryUrl(`/tablesdb/${databaseId}/tables/${tableId}/rows`, queries));
 }
-async function createRow(tableId, data, permissions) {
+async function createRow(api, tableId, data, permissions) {
   return api(`/tablesdb/${databaseId}/tables/${tableId}/rows`, "POST", {
     rowId: makeId(), data, permissions
   });
 }
-async function getRow(tableId, rowId) {
+async function getRow(api, tableId, rowId) {
   return api(`/tablesdb/${databaseId}/tables/${tableId}/rows/${encodeURIComponent(rowId)}`);
 }
-async function updateRow(tableId, rowId, data) {
+async function updateRow(api, tableId, rowId, data) {
   return api(`/tablesdb/${databaseId}/tables/${tableId}/rows/${encodeURIComponent(rowId)}`, "PATCH", { data });
 }
 async function getStaff(api, userId) {
