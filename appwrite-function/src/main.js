@@ -193,6 +193,9 @@ export default async ({ req, res, log, error }) => {
         if (!customerResult.rows?.[0]) return res.json({ ok: false, message: "Cliente não encontrado." }, 404);
         const vehicleData = body.vehicle || {};
         const orderData = body.order || {};
+        const allowedStatuses = ["scheduled", "received", "washing", "interior", "polishing", "finishing", "ready", "delivered", "cancelled"];
+        if (!String(vehicleData.make || "").trim() || !String(vehicleData.model || "").trim() || !String(orderData.serviceName || "").trim()) return res.json({ ok: false, message: "Informe marca, modelo e serviço do veículo." }, 400);
+        if (orderData.status && !allowedStatuses.includes(String(orderData.status))) return res.json({ ok: false, message: "Etapa inicial inválida." }, 400);
         const vehicle = await createRow(api, tableIds.vehicles, {
           customerId,
           make: String(vehicleData.make || "").trim().slice(0, 80),
@@ -214,6 +217,7 @@ export default async ({ req, res, log, error }) => {
           description: String(orderData.description || "").trim(),
           queuePosition: Math.max(0, Number(orderData.queuePosition || 0)),
           estimatedMinutes: Math.max(0, Number(orderData.estimatedMinutes || 0)),
+          ...(orderData.scheduledAt ? { scheduledAt: String(orderData.scheduledAt) } : {}),
           createdAt: now, updatedAt: now
         }, [
           uidPermission("read", customerId), teamPermission("read"),
