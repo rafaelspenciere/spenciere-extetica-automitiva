@@ -127,7 +127,11 @@ async function showCustomerArea(user) {
       }
       const history = await getAppwriteServiceHistory(order.$id).catch(() => []);
       const latest = history[0];
-      const photoIds = history.flatMap((item) => Array.isArray(item.photoFileIds) ? item.photoFileIds : []);
+      const photoIds = history.flatMap((item) => {
+        if (Array.isArray(item.photoFileIds)) return item.photoFileIds;
+        try { const parsed = JSON.parse(item.photoFileIds || "[]"); return Array.isArray(parsed) ? parsed : []; }
+        catch { return []; }
+      });
       const photoLinks = photoIds.length ? '<div class="vehicle-photos">' + photoIds.map((id, index) => '<a href="' + safeText(getAppwriteFileView(id)) + '" target="_blank" rel="noopener">Ver foto ' + (index + 1) + ' ↗</a>').join("") + '</div>' : "";
       const updated = order.updatedAt || order.$updatedAt || order.$createdAt;
       const dateLabel = updated ? new Date(updated).toLocaleDateString("pt-BR") : "Atualização recente";
