@@ -185,9 +185,11 @@ $("#supportReplyForm").addEventListener("submit", async (event) => {
   if (error) { $("#supportReplyFeedback").textContent = errorMessage(error); return; }
   form.reset();
   const notification = await supabase.functions.invoke("notify-customer-message", { body: { messageId: data.id } });
-  $("#supportReplyFeedback").textContent = notification.error || !notification.data?.sent
-    ? "Resposta salva na conversa. O aviso por e-mail será ativado quando o Resend estiver configurado."
-    : "Resposta enviada. O cliente também foi avisado por e-mail.";
+  $("#supportReplyFeedback").textContent = notification.error
+    ? "Resposta salva na conversa. Não foi possível enviar o aviso por e-mail agora."
+    : !notification.data?.sent
+      ? "Resposta salva. O aviso por e-mail aguarda a configuração do Resend."
+      : "Resposta enviada. O cliente também foi avisado por e-mail.";
   await loadData();
 });
 

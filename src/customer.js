@@ -163,9 +163,11 @@ function bindDashboard() {
       if (error) throw error;
       form.reset();
       const notification = await supabase.functions.invoke("notify-customer-message", { body: { messageId: data.id } });
-      note.textContent = notification.error || !notification.data?.sent
-        ? "Mensagem registrada na sua área. O aviso por e-mail será ativado quando o endereço da empresa e o Resend estiverem configurados."
-        : "Mensagem enviada. A equipe também foi avisada por e-mail.";
+      note.textContent = notification.error
+        ? "Mensagem registrada na sua área. Não foi possível enviar o aviso por e-mail agora."
+        : !notification.data?.sent
+          ? "Mensagem registrada. O aviso por e-mail aguarda a configuração da caixa da empresa e do Resend."
+          : "Mensagem enviada. A equipe também foi avisada por e-mail.";
       await loadMessages();
     } catch (error) { note.textContent = errorMessage(error); }
     finally { button.disabled = false; }
