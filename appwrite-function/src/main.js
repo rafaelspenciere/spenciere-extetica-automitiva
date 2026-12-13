@@ -1,4 +1,4 @@
-const endpoint = process.env.APPWRITE_FUNCTION_API_ENDPOINT || "https://cloud.appwrite.io/v1";
+const endpoint = process.env.APPWRITE_FUNCTION_API_ENDPOINT || "https://nyc.cloud.appwrite.io/v1";
 const projectId = process.env.APPWRITE_FUNCTION_PROJECT_ID;
 const databaseId = "spenciere_main";
 const staffTeamId = "spenciere_staff";
