@@ -17,6 +17,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --input-type=module --check < app.js
+          node --input-type=module --check < appwrite-client.js
+          node --input-type=module --check < appwrite-config.js
           node --input-type=module --check < admin.js
           node --input-type=module --check < scripts/set-admin-claim.mjs
       - name: Test Firestore security rules in emulator
