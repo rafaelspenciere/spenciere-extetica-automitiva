@@ -69,6 +69,10 @@ authForm.addEventListener("submit", async (event) => {
       });
       if (error) throw error;
       if (data.session) await showDashboard(data.user);
+      else if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+        setMode("login");
+        feedback.textContent = "Não foi possível iniciar um novo cadastro. Tente entrar pela aba Entrar ou recupere sua senha. Se ainda estiver aguardando confirmação, use o link mais recente após o intervalo de envio.";
+      }
       else {
         confirmationEmail = email;
         submit.disabled = true;
