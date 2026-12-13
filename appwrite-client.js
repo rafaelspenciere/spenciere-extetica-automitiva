@@ -59,13 +59,32 @@ export async function ensureAppwriteCustomerProfile(user, extra = {}) {
 }
 
 export async function loginAppwriteCustomer({ email, password }) {
-  await account.createEmailPasswordSession({
-    email: email.trim().toLowerCase(),
-    password
-  });
-  const user = await account.get();
-  await ensureAppwriteCustomerProfile(user);
-  return user;
+  const normalizedEmail = email.trim().toLowerCase();
+  let activeUser = null;
+
+  // Appwrite permits only one active session per browser client.
+  // Reuse the current session when it already belongs to this account.
+  try {
+    activeUser = await account.get();
+  } catch (error) {
+    if (error.code !== 401) throw error;
+  }
+
+  if (activeUser && activeUser.email?.toLowerCase() !== normalizedEmail) {
+    await account.deleteSession({ sessionId: "current" });
+    activeUser = null;
+  }
+
+  if (!activeUser) {
+    await account.createEmailPasswordSession({
+      email: normalizedEmail,
+      password
+    });
+    activeUser = await account.get();
+  }
+
+  await ensureAppwriteCustomerProfile(activeUser);
+  return activeUser;
 }
 
 export async function logoutAppwriteCustomer() {
