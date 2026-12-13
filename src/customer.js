@@ -75,6 +75,7 @@ authForm.addEventListener("submit", async (event) => {
         submit.textContent = "Confirme seu e-mail";
         feedback.textContent = "Solicitação enviada. Abra o link mais recente enviado ao seu e-mail e confira também o spam. Não tente criar a conta novamente.";
         $("#resendConfirmation").classList.remove("hidden");
+        startResendCooldown(60);
       }
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
