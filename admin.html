@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0c0e"><meta name="robots" content="noindex,nofollow">
+  <title>Painel administrativo | Spenciere</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="src/admin-extra.css"><script type="module" src="src/admin.js"></script>
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar">
+    <a class="admin-brand" href="index.html"><b>S<span>.</span></b><span><strong>SPENCIERE</strong><small>ADMIN STUDIO</small></span></a>
+    <div class="sidebar-label">GESTÃO</div>
+    <a class="side-link active" href="#overview">▦ <span>Visão geral</span></a>
+    <a class="side-link" href="#assessments">◇ <span>Avaliações</span></a>
+    <a class="side-link" href="#orders">≋ <span>Serviços</span></a>
+    <a class="side-link" href="#customers">◎ <span>Clientes</span></a>
+    <a class="side-link" href="#queue">◷ <span>Fila pública</span></a>
+    <a class="side-link" href="#support">✉ <span>Mensagens</span></a>
+    <div class="sidebar-bottom"><a href="index.html">← Voltar ao site</a><button id="adminSignOut" class="hidden">Sair da conta</button></div>
+  </aside>
+  <main class="admin-main">
+    <header class="admin-topbar"><div><span class="admin-overline">SPENCIERE / CONTROLE INTERNO</span><h1>Painel de gestão</h1></div><div class="admin-user"><i></i><span id="adminEmail">Acesso protegido</span></div></header>
+    <section id="adminGate" class="admin-gate"><div class="admin-gate-card"><span class="admin-overline">ACESSO DA EQUIPE</span><h2 id="gateTitle">Entre na sua conta da equipe</h2><p id="gateCopy">O painel só é liberado para contas autorizadas pela Spenciere.</p><form id="adminLoginForm"><label>E-mail<input name="email" type="email" required autocomplete="username" placeholder="voce@email.com"></label><label>Senha<input name="password" type="password" required autocomplete="current-password" placeholder="Sua senha"></label><button class="admin-button" type="submit">Entrar com segurança</button><p id="gateFeedback" class="admin-feedback" role="status"></p></form><a href="cliente.html">Criar conta de cliente / voltar ao login ↗</a></div></section>
+    <div id="adminWorkspace" class="hidden">
+      <section id="overview" class="admin-section"><div class="admin-section-title"><div><span>RESUMO OPERACIONAL</span><h2>Visão geral</h2></div><button class="admin-button subtle" id="refreshData">Atualizar ↻</button></div>
+        <div class="metric-grid"><article><span>NOVAS AVALIAÇÕES</span><b id="metricNew">—</b><small>Aguardando análise</small></article><article><span>EM ATENDIMENTO</span><b id="metricActive">—</b><small>Serviços em andamento</small></article><article><span>PRONTOS PARA ENTREGA</span><b id="metricReady">—</b><small>Aguardando o cliente</small></article><article><span>CLIENTES</span><b id="metricCustomers">—</b><small>Contas confirmadas</small></article></div>
+      </section>
+      <section id="assessments" class="admin-section"><div class="admin-section-title"><div><span>ENTRADA DE CLIENTES</span><h2>Avaliações de veículos</h2></div></div><div class="admin-split"><div class="table-wrap"><table><thead><tr><th>CLIENTE / VEÍCULO</th><th>SERVIÇO</th><th>STATUS</th><th>DATA</th></tr></thead><tbody id="assessmentRows"><tr><td colspan="4">Carregando avaliações…</td></tr></tbody></table></div><article class="assessment-detail" id="assessmentDetail"><div class="portal-empty">Selecione uma avaliação para ver os detalhes.</div></article></div></section>
+      <section id="orders" class="admin-section"><div class="admin-section-title"><div><span>ACOMPANHAMENTO</span><h2>Serviços em andamento</h2></div></div><div class="table-wrap"><table><thead><tr><th>VEÍCULO</th><th>CLIENTE</th><th>SERVIÇO</th><th>STATUS</th><th>PREVISÃO</th></tr></thead><tbody id="orderRows"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
+      <section id="customers" class="admin-section"><div class="admin-section-title"><div><span>RELACIONAMENTO</span><h2>Clientes</h2></div></div><div class="table-wrap"><table><thead><tr><th>NOME</th><th>E-MAIL</th><th>WHATSAPP</th><th>CADASTRO</th></tr></thead><tbody id="customerRows"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
+      <section id="queue" class="admin-section"><div class="admin-section-title"><div><span>INFORMAÇÃO PÚBLICA</span><h2>Fila de atendimento</h2></div></div><div class="queue-editor"><div><b>Atualize a previsão pública</b><p>O site exibe apenas a quantidade e a mensagem. Nenhum dado de cliente ou veículo aparece publicamente.</p></div><form id="queueForm"><label>Veículos à frente<input name="waiting_count" type="number" min="0" max="1000" required></label><label>Mensagem<input name="public_message" maxlength="500" placeholder="Solicite uma avaliação para conhecer os horários."></label><button class="admin-button" type="submit">Salvar informação</button></form><p id="queueFeedback" class="admin-feedback"></p></div></section>
+      <section id="support" class="admin-section"><div class="admin-section-title"><div><span>RELACIONAMENTO PRIVADO</span><h2>Mensagens</h2></div><button class="admin-button subtle" id="refreshSupport">Atualizar mensagens ↻</button></div><div class="support-admin-layout"><div id="supportThreads" class="support-threads">Carregando mensagens…</div><div class="support-admin-chat"><div id="supportThreadTitle">Selecione uma conversa</div><div id="supportThreadMessages" class="support-thread-messages"></div><form id="supportReplyForm"><textarea name="body" maxlength="4000" required placeholder="Responder ao cliente…"></textarea><button class="admin-button" type="submit">Enviar resposta ↗</button><p id="supportReplyFeedback" class="admin-feedback"></p></form></div></div></section>
+    </div>
+  </main>
+</body></html>

@@ -1,0 +1,32 @@
+.customer-benefits{display:grid;gap:13px;margin-top:31px;color:#aaa;font-size:10px;letter-spacing:1.2px}
+.customer-benefits span::first-letter{color:var(--gold)}
+.portal-dashboard{margin-top:12px}
+.portal-tabs{display:flex;gap:6px;overflow:auto;border-bottom:1px solid var(--line);margin:17px 0 18px}
+.portal-tab{white-space:nowrap;border:0;border-bottom:2px solid transparent;background:none;color:#92938e;padding:11px 12px;font-size:10px}
+.portal-tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.portal-pane h3{font:600 17px var(--font);margin:4px 0 5px}
+.portal-pane>p{font-size:10px;color:#999;line-height:1.7}
+.assessment-form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:16px}
+.assessment-form label{margin:8px 0!important}
+.assessment-form .wide{grid-column:1/-1}
+.assessment-form input,.assessment-form select,.assessment-form textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;background:#0e1012;border:1px solid #393c40;color:#fff;outline:none;font:11px var(--body)}
+.assessment-form select:focus,.assessment-form input:focus,.assessment-form textarea:focus{border-color:var(--gold)}
+.assessment-form textarea{min-height:80px;resize:vertical}
+.assessment-form .submit-row{grid-column:1/-1;margin-top:8px}
+.assessment-form .submit-row .button{width:100%}
+.portal-feedback{min-height:17px;margin:7px 0 0;font-size:10px;color:var(--gold2)}
+.assessment-list,.order-list,.message-list{display:grid;gap:11px;margin-top:14px}
+.assessment-item,.order-item{padding:15px;background:#191b1e;border:1px solid #34373b}
+.assessment-item-top,.order-item-top{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.assessment-item h4,.order-item h4{font:600 14px var(--font);margin:9px 0 2px}
+.assessment-item p,.order-item p{font-size:10px;color:#a3a39e;line-height:1.7;margin:7px 0 0}
+.assessment-status{font-size:8px;letter-spacing:.8px;color:var(--gold2);border:1px solid rgba(201,169,106,.35);padding:5px 8px}
+.message-list{max-height:260px;overflow:auto;padding:5px}
+.message-item{max-width:88%;padding:10px 12px;border-radius:12px;background:#22262b;font-size:10px}
+.message-item.mine{justify-self:end;background:#3a3020}
+.message-item small{display:block;color:#aaa;font-size:8px;margin-bottom:5px}
+.portal-message-form{display:grid;gap:8px;margin-top:12px}
+.portal-message-form textarea{min-height:72px;background:#17191d;color:#fff;border:1px solid #444;padding:11px;resize:vertical}
+.portal-message-form button{justify-self:end}
+.portal-empty{padding:20px;text-align:center;border:1px dashed #444;color:#999;font-size:10px;line-height:1.7}
+@media(max-width:800px){.assessment-form{grid-template-columns:1fr}.assessment-form .wide,.assessment-form .submit-row{grid-column:auto}.customer-benefits{margin-top:20px}}

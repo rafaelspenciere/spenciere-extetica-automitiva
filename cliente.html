@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0c0e">
+  <meta name="description" content="Acesse sua conta Spenciere, acompanhe serviços e peça a avaliação do seu veículo.">
+  <title>Área do cliente | Spenciere</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="cliente.css"><link rel="stylesheet" href="src/portal-extra.css">
+  <script type="module" src="src/customer.js"></script>
+</head>
+<body class="customer-page">
+  <header class="site-header customer-header"><a class="brand" href="index.html"><span class="brand-mark">S<span>.</span></span><span class="brand-copy"><strong>SPENCIERE</strong><small>ESTÉTICA AUTOMOTIVA</small></span></a><a class="back-home" href="index.html">← Voltar ao site</a></header>
+  <main class="customer-shell">
+    <section class="customer-heading"><span class="eyebrow"><i></i> PORTAL SPENCIERE</span><h1>Seu carro,<br><em>no centro do cuidado.</em></h1><p>Peça uma avaliação personalizada, acompanhe cada etapa do serviço e converse com a equipe em um só lugar.</p><div class="customer-benefits"><span>01 / Avaliação do seu veículo</span><span>02 / Atualizações do serviço</span><span>03 / Atendimento privado</span></div></section>
+    <section class="customer-panel">
+      <div class="customer-panel-brand"><span class="auth-brand">S<span>.</span></span><div><b>ÁREA DO CLIENTE</b><small>SEU ESPAÇO SPENCIERE</small></div></div>
+      <div id="authArea">
+        <div class="auth-tabs"><button class="active" type="button" data-auth-mode="login">Entrar</button><button type="button" data-auth-mode="register">Criar conta</button></div>
+        <form id="authForm">
+          <label id="nameField" class="hidden">Nome completo<input name="full_name" autocomplete="name" placeholder="Seu nome completo" minlength="2"></label>
+          <label id="phoneField" class="hidden">WhatsApp<input name="phone" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000"></label>
+          <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="voce@email.com" required></label>
+          <label>Senha<input name="password" type="password" autocomplete="current-password" placeholder="Mínimo de 8 caracteres" minlength="8" required></label>
+          <button class="button button-gold auth-submit" id="authSubmit" type="submit">Entrar na minha conta <span>↗</span></button>
+          <button class="forgot-button" id="forgotPassword" type="button">Esqueci minha senha</button>
+          <button class="forgot-button hidden" id="resendConfirmation" type="button">Reenviar confirmação de e-mail</button>
+          <p class="form-feedback" id="authFeedback" role="status" aria-live="polite"></p>
+        </form>
+        <p class="auth-privacy">O cadastro só libera o acesso depois que você confirmar o e-mail. Seus dados e avaliações são privados.</p>
+      </div>
+      <div id="customerDashboard" class="customer-dashboard hidden"></div>
+    </section>
+  </main>
+  <footer class="customer-footer"><span>PRECISÃO. CUIDADO. PRESENÇA.</span><span>© <span id="year"></span> SPENCIERE</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

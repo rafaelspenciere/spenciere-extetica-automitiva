@@ -1,35 +1,39 @@
-# Spenciere Estética Automotiva 2.0
+# Spenciere Estética Automotiva
 
-Site estático responsivo publicado a partir da raiz do repositório, com formulário conectado ao Supabase. Não requer build nem bibliotecas instaladas.
+Site estático responsivo com visual grafite e dourado, portal do cliente, painel administrativo e Supabase. O GitHub Pages publica a branch `main` no domínio preservado.
 
-## Recursos
+## Páginas
 
-- Navegação móvel, animações acessíveis e layout adaptado a celulares.
-- Serviços, processo, galeria ilustrativa, FAQ e formulário de avaliação.
-- Validação nativa, máscara de telefone e proteção honeypot contra envios automáticos simples.
-- O formulário registra o pedido no Supabase por uma Edge Function. Depois, oferece uma mensagem pronta para o WhatsApp.
-- Notificação por e-mail via Resend é opcional e só funciona depois de configurar os segredos descritos abaixo.
+- `index.html`: apresentação, serviços, galeria e fila pública.
+- `cliente.html`: cadastro com confirmação por e-mail, login, recuperação de senha, avaliação do veículo, acompanhamento e mensagens privadas.
+- `admin.html`: fila de avaliações, retorno ao cliente, início e atualização de serviços, clientes, fila pública e mensagens.
+- `reset-password.html`: criação de nova senha por link de recuperação.
 
-## Supabase
+## Banco e segurança
 
-O esquema está em `supabase/migrations/20261213000100_create_lead_requests.sql`. A tabela `lead_requests` não permite acesso público direto; somente a Edge Function usa a chave de serviço no servidor.
+As migrações criam perfis, papéis de equipe, avaliações, veículos, ordens de serviço, histórico, mensagens e a fila pública. O acesso fica protegido por RLS. Clientes veem seus próprios dados e só podem enviar/editar avaliações abertas. O painel exige um papel em `staff_roles`; ninguém recebe acesso administrativo pelo cadastro público.
 
-Função: `supabase/functions/lead-request/index.ts` (`verify_jwt` habilitado). O formulário usa a chave anon/publicável no navegador, que não é uma chave administrativa.
+A chave em `supabase-config.js` é uma chave publicável, limitada por RLS. Nunca coloque uma chave `service_role` no repositório.
 
-Para ativar avisos por e-mail, configure estes segredos no projeto Supabase:
+## Ativar o primeiro administrador
 
-- `RESEND_API_KEY`: chave de API nova do Resend.
-- `LEAD_NOTIFICATION_TO`: endereço que recebe os pedidos.
-- `LEAD_NOTIFICATION_FROM`: endereço remetente de um domínio verificado no Resend.
+1. Crie uma conta pela página `/cliente.html` e confirme o e-mail.
+2. No SQL Editor do Supabase, associe o e-mail real da conta ao papel de proprietário:
 
-Sem esses segredos, pedidos continuam sendo salvos no banco e o formulário deixa claro que a equipe deve ser contatada pelo WhatsApp. Defina o telefone empresarial em `src/app.js` quando disponível, para substituir o seletor genérico de conversa.
+```sql
+insert into public.staff_roles (user_id, role)
+select id, 'owner' from auth.users where lower(email) = lower('SEU_EMAIL')
+on conflict do nothing;
+```
 
-## Dados comerciais que ainda precisam ser confirmados
+3. Entre com a mesma conta em `/admin.html`.
 
-- O repositório antigo continha somente `CNAME`: `estetica.restaurantedorildo.com.br`. Esse valor foi preservado.
-- As imagens da galeria são ilustrativas; substitua por fotos autorizadas da empresa.
-- Endereço, horário, telefone comercial e e-mail de destino não estavam no repositório recuperado.
+Não envie senha, chave do Resend ou chave administrativa pelo chat. A tabela de papéis não pode ser alterada por usuários do site.
 
-## Verificação
+## Configuração necessária para e-mails
 
-`node --check src/app.js` confirma a sintaxe do script. O carregamento local, console do navegador e expansão do FAQ foram verificados. O armazenamento e o envio real de e-mail dependem da configuração dos segredos acima.
+O site usa Supabase Auth para confirmação e recuperação de senha. O SMTP personalizado do Resend e a lista de redirecionamento do Auth precisam ser configurados no painel Supabase. O procedimento está em [EMAILS-SETUP.md](EMAILS-SETUP.md). As mensagens prontas ficam em `emails/`.
+
+## Testes locais
+
+Sirva a pasta por HTTP (por exemplo, `npx serve .`) para testar login, porque a autenticação não funciona em `file://`. Para testar os redirecionamentos locais, libere `http://localhost:4173/**` e `http://127.0.0.1:4173/**` na configuração do Supabase Auth.

@@ -1,38 +1,81 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101211"><meta name="description" content="Estética automotiva premium. Cuidado técnico, acabamento impecável e proteção para o seu carro.">
-  <title>Spenciere Estética Automotiva | Cuidado que se vê</title>
-  <link rel="preconnect" href="https://images.unsplash.com"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c0e">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">  <meta name="description" content="Spenciere Estética Automotiva. Cuidado técnico, acabamento impecável e atenção aos detalhes do seu veículo.">
+  <title>Spenciere | Estética Automotiva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="src/styles.css"><link rel="stylesheet" href="src/forms.css">
+  <link rel="stylesheet" href="styles.css">  <link rel="stylesheet" href="portal.css">
+  <script type="module" src="src/home.js"></script>
 </head>
 <body>
-  <div class="announcement"><span class="status-dot"></span> Cuidado automotivo de alto padrão <span class="announce-right">Atendimento com hora marcada <span aria-hidden="true">↗</span></span></div>
-  <header class="header" id="top"><a class="brand" href="#top" aria-label="Spenciere, início"><span class="brand-mark">S<span>.</span></span><span class="brand-name">SPENCIERE<small>ESTÉTICA AUTOMOTIVA</small></span></a>
-    <button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false"><i></i><i></i></button>
-    <nav class="nav"><a href="#servicos">Serviços</a><a href="#metodo">Nosso cuidado</a><a href="#resultados">Resultados</a><a href="#faq">Dúvidas</a><a class="nav-cta" href="#agendar">Agendar avaliação <span>↗</span></a></nav>
+  <div class="page-noise" aria-hidden="true"></div>
+  <header class="site-header" id="topo">
+    <a class="brand" href="#topo" aria-label="Spenciere, início">
+      <span class="brand-mark">S<span>.</span></span>
+      <span class="brand-copy"><strong>SPENCIERE</strong><small>ESTÉTICA AUTOMOTIVA</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span></button>
+    <nav class="main-nav" id="mainNav">
+      <a href="#servicos">Serviços</a><a href="#processo">Nosso cuidado</a><a href="#galeria">Galeria</a><a href="#contato">Contato</a>
+      <button class="nav-login" data-open-auth>Área do cliente <span>↗</span></button>
+    </nav>
   </header>
+
   <main>
     <section class="hero">
-      <img class="hero-image" src="https://images.unsplash.com/photo-1600661653561-629509216228?auto=format&fit=crop&w=2200&q=88" alt="Carro esportivo escuro com acabamento brilhante em estúdio" fetchpriority="high">
-      <div class="hero-shade"></div><div class="hero-content reveal"><p class="eyebrow"><span></span> DETALHAMENTO AUTOMOTIVO</p><h1>Seu carro.<br><em>Em sua melhor</em><br>versão.</h1><p class="hero-copy">Técnica, cuidado e atenção a cada detalhe para valorizar aquilo que move você.</p><div class="hero-actions"><a class="button button-lime" href="#agendar">Agende sua avaliação <span>↗</span></a><a class="text-link" href="#servicos">Conheça os serviços <span>↓</span></a></div><div class="hero-note"><span class="note-icon">✳</span><span>TRATAMENTO PENSADO<br><b>PARA CADA VEÍCULO</b></span></div></div>
-      <div class="hero-index">01 <span></span> 04</div><a class="scroll-cue" href="#intro">ROLE PARA DESCOBRIR <span>↓</span></a>
+      <div class="hero-image"></div><div class="hero-shade"></div>
+      <div class="hero-content reveal">
+        <p class="eyebrow"><i></i> CUIDADO AUTOMOTIVO EM OUTRO NÍVEL</p>
+        <h1>O cuidado que<br>seu carro <em>merece.</em></h1>
+        <p class="hero-text">Mais do que estética. Técnica, precisão e atenção a cada detalhe para valorizar o que move você.</p>
+        <div class="public-queue-status" id="publicQueueStatus" aria-live="polite">Fila de atendimento: consulte a equipe para previsão atualizada.</div>
+        <div class="hero-actions"><a class="button button-gold" href="#contato">Conheça nossos serviços <span>↗</span></a><button class="button button-ghost" data-open-auth>Acompanhar meu veículo <span>→</span></button></div>
+      </div>
+      <div class="hero-bottom"><span>QUALIDADE EM CADA DETALHE</span><span class="scroll-cue">ROLE PARA EXPLORAR <b>↓</b></span><span>01 / 04</span></div>
+      <div class="hero-stamp"><span>DETAILING</span><b>SP</b><span>EST. AUTOMOTIVA</span></div>
     </section>
-    <section class="intro section" id="intro"><div class="intro-label reveal"><span class="section-no">01 /</span><span>O PADRÃO SPENCIERE</span></div><div class="intro-body reveal"><h2>Mais do que estética.<br><span>Uma nova relação</span><br>com o seu carro.</h2><div class="intro-bottom"><p>Na Spenciere, cada veículo recebe um plano de cuidado próprio. Unimos produtos de qualidade, processo técnico e um olhar minucioso para entregar um resultado que você sente antes mesmo de entrar no carro.</p><a class="circle-link" href="#metodo" aria-label="Conheça nosso método">↘</a></div></div><div class="intro-stamp">CUIDADO<br><b>SEM ATALHOS</b><span>✳</span></div></section>
-    <section class="services section" id="servicos"><div class="section-heading reveal"><div><p class="eyebrow dark"><span></span> SOLUÇÕES PARA O SEU VEÍCULO</p><h2>O cuidado certo<br><em>para cada detalhe.</em></h2></div><p>Da manutenção do brilho à recuperação completa: escolha o que seu carro precisa hoje.</p></div><div class="service-grid">
-      <article class="service-card reveal"><div class="service-number">01</div><div class="service-icon">✳</div><h3>Detailing<br>exterior</h3><p>Lavagem técnica e descontaminação para preservar a pintura e devolver o brilho.</p><a href="#agendar" data-service="Detailing exterior" class="service-link">Descobrir serviço <span>↗</span></a><div class="service-line"></div></article>
-      <article class="service-card reveal"><div class="service-number">02</div><div class="service-icon">◉</div><h3>Polimento<br>técnico</h3><p>Correção de marcas e imperfeições com processo seguro para a camada de verniz.</p><a href="#agendar" data-service="Polimento técnico" class="service-link">Descobrir serviço <span>↗</span></a><div class="service-line"></div></article>
-      <article class="service-card reveal"><div class="service-number">03</div><div class="service-icon">◇</div><h3>Proteção<br>cerâmica</h3><p>Uma camada de proteção duradoura para facilitar a manutenção e realçar a cor.</p><a href="#agendar" data-service="Proteção cerâmica" class="service-link">Descobrir serviço <span>↗</span></a><div class="service-line"></div></article>
-      <article class="service-card reveal"><div class="service-number">04</div><div class="service-icon">⌁</div><h3>Interior<br>impecável</h3><p>Limpeza detalhada de superfícies, tecidos e couro, com atenção aos acabamentos.</p><a href="#agendar" data-service="Interior impecável" class="service-link">Descobrir serviço <span>↗</span></a><div class="service-line"></div></article>
-    </div><div class="service-foot"><span>Não sabe por onde começar?</span><a href="#agendar">Conte para a gente <span>↗</span></a></div></section>
-    <section class="method section" id="metodo"><div class="method-image-wrap reveal"><img src="https://images.unsplash.com/photo-1601362840469-51e4d8d58785?auto=format&fit=crop&w=1200&q=85" alt="Profissional cuidando dos detalhes de um automóvel" loading="lazy"><div class="image-tag"><span>✳</span> PROCESSO ARTESANAL</div></div><div class="method-copy reveal"><p class="eyebrow"><span></span> NOSSO MÉTODO</p><h2>Precisão em cada<br><em>etapa do caminho.</em></h2><p class="method-lead">Resultado de verdade começa com escuta. Antes de qualquer produto, entendemos o histórico, o uso e as expectativas para o seu veículo.</p><div class="steps"><div class="step"><span>01</span><div><b>Escuta & avaliação</b><p>Uma análise cuidadosa para entender as necessidades do veículo.</p></div></div><div class="step"><span>02</span><div><b>Plano personalizado</b><p>Você recebe uma recomendação transparente, feita para o seu carro.</p></div></div><div class="step"><span>03</span><div><b>Execução minuciosa</b><p>Cada etapa é conduzida com tempo, técnica e atenção aos detalhes.</p></div></div></div><a href="#agendar" class="button button-lime">Comece pela avaliação <span>↗</span></a></div></section>
-    <section class="quote-band"><div class="quote-mark">“</div><p>O verdadeiro luxo está nos detalhes<br>que fazem você <em>sentir a diferença.</em></p><span>SPENCIERE · CUIDADO AUTOMOTIVO</span></section>
-    <section class="results section" id="resultados"><div class="results-head reveal"><div><p class="eyebrow dark"><span></span> ATENÇÃO QUE SE TRANSFORMA</p><h2>Detalhes que falam<br><em>por si.</em></h2></div><p>Cada acabamento conta uma história de cuidado. A sua começa aqui.</p></div><div class="gallery"><figure class="gallery-main reveal"><img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1500&q=85" alt="Automóvel esportivo com pintura refletindo a luz" loading="lazy"><figcaption><span>01 / BRILHO RESTAURADO</span><b>Reflexo que impressiona</b></figcaption></figure><figure class="gallery-side reveal"><img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85" alt="Detalhe de carro esportivo bem cuidado" loading="lazy"><figcaption><span>02 / CUIDADO EM CADA LINHA</span><b>Presença em cada ângulo</b></figcaption></figure></div><p class="gallery-disclaimer">Imagens ilustrativas. Os resultados variam conforme as condições e o histórico de cada veículo.</p></section>
-    <section class="booking section" id="agendar"><div class="booking-info reveal"><p class="eyebrow"><span></span> VAMOS CONVERSAR?</p><h2>O próximo passo<br>é <em>seu.</em></h2><p>Conte um pouco sobre o seu carro. Vamos entender o que ele precisa e orientar você com transparência.</p><div class="booking-aside"><span class="aside-mark">↗</span><span>SEM COMPROMISSO<br><b>UMA CONVERSA HONESTA</b></span></div></div><form class="booking-form reveal" id="booking-form"><div class="form-top"><span>AVALIAÇÃO PERSONALIZADA</span><span>01 — 03</span></div><label>Como podemos chamar você?<input name="name" autocomplete="name" placeholder="Seu nome" required minlength="2"></label><div class="form-row"><label>WhatsApp<input name="phone" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" required minlength="10"></label><label>Seu veículo<input name="vehicle" placeholder="Ex.: SUV, sedan..." required></label></div><label>O que você procura?<select name="service" required><option value="" disabled selected>Selecione um serviço</option><option>Detailing exterior</option><option>Polimento técnico</option><option>Proteção cerâmica</option><option>Interior impecável</option><option>Ainda não sei — quero uma avaliação</option></select></label><label>Um detalhe a mais <span class="optional">OPCIONAL</span><textarea name="message" rows="2" placeholder="Conte o que gostaria de melhorar no seu carro"></textarea></label><label class="honeypot" aria-hidden="true">Deixe este campo vazio<input name="company_website" tabindex="-1" autocomplete="off"></label><button class="button button-lime submit-button" type="submit">Solicitar contato <span>↗</span></button><a class="button button-lime submit-button whatsapp-followup" id="whatsapp-followup" target="_blank" rel="noopener noreferrer" hidden>Continuar pelo WhatsApp <span>↗</span></a><p class="form-note" id="form-note">Ao enviar, você autoriza o uso desses dados para responder à sua solicitação.</p></form></section>
-    <section class="faq section" id="faq"><div class="faq-title reveal"><p class="eyebrow dark"><span></span> PERGUNTAS FREQUENTES</p><h2>Ficou com<br><em>dúvidas?</em></h2><p>Estamos aqui para deixar tudo claro.</p></div><div class="faq-list reveal"><details><summary>Como funciona a avaliação do veículo?<span>+</span></summary><p>Avaliamos o estado da pintura e do interior, entendemos o uso do veículo e ouvimos o que você espera. A partir disso, indicamos os serviços mais adequados.</p></details><details><summary>Quanto tempo leva um serviço?<span>+</span></summary><p>O prazo depende do serviço escolhido e das condições do veículo. Depois da avaliação, informamos uma previsão clara antes de iniciar qualquer trabalho.</p></details><details><summary>Vocês informam o valor antes de começar?<span>+</span></summary><p>Sim. Você recebe a recomendação e o orçamento antes da execução. Nenhum serviço começa sem a sua aprovação.</p></details><details><summary>Como faço para agendar?<span>+</span></summary><p>Preencha o formulário acima para solicitar contato. Nossa equipe confirma a disponibilidade e combina o melhor horário com você.</p></details></div></section>
+
+    <section class="intro section-wrap reveal">
+      <div class="section-kicker">01 <span>—</span> SOBRE A SPENCIERE</div>
+      <div class="intro-grid"><h2>Seu carro. Nossa<br><em>obsessão por detalhes.</em></h2><div class="intro-copy"><p>Acreditamos que um bom resultado começa muito antes do primeiro polimento. Cada veículo recebe atenção individual, processos cuidadosos e produtos escolhidos para entregar um acabamento à altura.</p><a class="text-link" href="#processo">Descubra nosso processo <span>↗</span></a></div></div>
+      <div class="value-row"><div><b>01</b><span>Atendimento<br>individualizado</span></div><div><b>02</b><span>Processos<br>criteriosos</span></div><div><b>03</b><span>Respeito a cada<br>superfície</span></div><div><b>04</b><span>Resultado que<br>se percebe</span></div></div>
+    </section>
+
+    <section class="services-section" id="servicos">
+      <div class="section-wrap">
+        <div class="section-heading reveal"><div><div class="section-kicker">02 <span>—</span> O QUE FAZEMOS</div><h2>Excelência em<br><em>cada etapa.</em></h2></div><p>Cuidados pensados para preservar, renovar e destacar a personalidade do seu veículo.</p></div>
+        <div class="service-grid">
+          <article class="service-card reveal"><div class="service-number">01 / PROTEÇÃO</div><div class="service-icon">✳</div><h3>Polimento &amp; proteção</h3><p>Correção cuidadosa da pintura e proteção para realçar o brilho e preservar o acabamento.</p><a href="#contato" class="card-link">Tenho interesse <span>↗</span></a></article>
+          <article class="service-card reveal"><div class="service-number">02 / INTERIOR</div><div class="service-icon">⌁</div><h3>Higienização interna</h3><p>Limpeza detalhada de superfícies, tecidos e acabamentos para renovar a experiência a bordo.</p><a href="#contato" class="card-link">Tenho interesse <span>↗</span></a></article>
+          <article class="service-card reveal"><div class="service-number">03 / EXTERIOR</div><div class="service-icon">◈</div><h3>Lavagem detalhada</h3><p>Processo técnico de limpeza externa com atenção especial às áreas que fazem diferença.</p><a href="#contato" class="card-link">Tenho interesse <span>↗</span></a></article>
+          <article class="service-card reveal"><div class="service-number">04 / PERSONALIZADO</div><div class="service-icon">✧</div><h3>Cuidados especiais</h3><p>Tratamentos e combinações de serviços avaliados de acordo com a necessidade do veículo.</p><a href="#contato" class="card-link">Tenho interesse <span>↗</span></a></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="process-section section-wrap" id="processo">
+      <div class="process-photo reveal"><div class="photo-label"><span>SPENCIERE</span><b>DETAIL<br>STUDIO</b></div></div>
+      <div class="process-copy reveal"><div class="section-kicker">03 <span>—</span> NOSSO COMPROMISSO</div><h2>Não é só lavar.<br>É <em>entender</em> o carro.</h2><p>Cada pintura, interior e acabamento tem suas particularidades. Por isso, avaliamos o veículo e definimos o cuidado adequado, sem atalhos e sem soluções genéricas.</p><div class="process-points"><div><span>01</span><p><b>Avaliação</b><small>Entendemos o estado e as necessidades do veículo.</small></p></div><div><span>02</span><p><b>Execução cuidadosa</b><small>Seguimos etapas adequadas a cada serviço.</small></p></div><div><span>03</span><p><b>Conferência final</b><small>Revisamos o resultado antes da entrega.</small></p></div></div></div>
+    </section>
+
+    <section class="gallery-section" id="galeria">
+      <div class="section-wrap"><div class="section-heading reveal"><div><div class="section-kicker">04 <span>—</span> NOSSO TRABALHO</div><h2>Detalhes que<br><em>falam por si.</em></h2></div><p>Uma seleção de imagens do universo da estética automotiva. A galeria poderá receber fotos reais dos serviços realizados pela Spenciere.</p></div>
+        <div class="gallery-grid"><div class="gallery-item gallery-large"><img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85" alt="Carro esportivo com acabamento refinado" loading="lazy"><span>01 / PRESENÇA</span></div><div class="gallery-item"><img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=900&q=85" alt="Detalhe de veículo esportivo" loading="lazy"><span>02 / DESIGN</span></div><div class="gallery-item"><img src="https://images.unsplash.com/photo-1503736334956-4c8f8e92946d?auto=format&fit=crop&w=900&q=85" alt="Veículo em ambiente externo" loading="lazy"><span>03 / ESTILO</span></div></div>
+      </div>
+    </section>
+
+    <section class="tracking-banner reveal"><div class="tracking-art"></div><div class="tracking-inner"><div class="section-kicker">ÁREA EXCLUSIVA</div><h2>Seu veículo, em cada<br><em>etapa do cuidado.</em></h2><p>Acompanhe o andamento do serviço, consulte atualizações e veja quando seu veículo estiver pronto.</p><button class="button button-gold" data-open-auth>Acessar área do cliente <span>↗</span></button></div><div class="tracking-index">CLIENT EXPERIENCE / SP</div></section>
+
+    <section class="contact-section section-wrap" id="contato">
+      <div class="section-kicker">05 <span>—</span> VAMOS CONVERSAR</div><div class="contact-grid"><div><h2>Seu próximo<br>cuidado começa <em>aqui.</em></h2><p>Entre em contato para conhecer os serviços e solicitar uma avaliação do seu veículo.</p></div><div class="contact-card"><span>FALE COM A SPENCIERE</span><a class="contact-action" href="cliente.html">Conversar com nossa equipe <b>↗</b></a><small>Entre na sua área do cliente para enviar uma mensagem privada e acompanhar a resposta da equipe.</small></div></div>
+    </section>
   </main>
-  <footer class="footer"><div class="footer-main"><a class="brand footer-brand" href="#top"><span class="brand-mark">S<span>.</span></span><span class="brand-name">SPENCIERE<small>ESTÉTICA AUTOMOTIVA</small></span></a><p>Cuidado que se vê.<br>Qualidade que se sente.</p><a class="footer-top" href="#top">VOLTAR AO TOPO ↑</a></div><div class="footer-bottom"><span>© <span id="year"></span> SPENCIERE ESTÉTICA AUTOMOTIVA</span><span>FEITO COM ATENÇÃO A CADA DETALHE <b>✳</b></span></div></footer>
-  <script src="src/app.js"></script>
-</body></html>
+
+  <footer class="site-footer"><a class="brand" href="#topo"><span class="brand-mark">S<span>.</span></span><span class="brand-copy"><strong>SPENCIERE</strong><small>ESTÉTICA AUTOMOTIVA</small></span></a><span>PRECISÃO. CUIDADO. PRESENÇA.</span><a class="footer-admin" href="admin.html">Área da equipe ↗</a><span>© <span id="year"></span> SPENCIERE</span></footer>
+</body>
+</html>
