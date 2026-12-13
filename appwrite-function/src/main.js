@@ -182,7 +182,7 @@ export default async ({ req, res, log, error }) => {
         await createRow(tableIds.history, {
           orderId: order.$id, vehicleId: vehicle.$id, status: order.status,
           title: "Veículo recebido", details: String(orderData.description || "Atendimento cadastrado pela equipe."),
-          photoFileIds: [], createdBy: userId, createdAt: now
+          photoFileIds: "[]", createdBy: userId, createdAt: now
         }, [uidPermission("read", customerId), teamPermission("read")]);
         return res.json({ ok: true, vehicle, order });
       }
@@ -204,7 +204,7 @@ export default async ({ req, res, log, error }) => {
         };
         await createRow(tableIds.history, {
           orderId, vehicleId: order.vehicleId, status, title: titles[status],
-          details: "Etapa atualizada pela equipe.", photoFileIds: [], createdBy: userId, createdAt: now
+          details: "Etapa atualizada pela equipe.", photoFileIds: "[]", createdBy: userId, createdAt: now
         }, [uidPermission("read", order.customerId), teamPermission("read")]);
         return res.json({ ok: true, order: updated });
       }
