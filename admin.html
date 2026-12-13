@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0c0e"><title>Painel administrativo | Spenciere</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css"><script type="module" src="admin.js"></script>
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar">
+    <a class="admin-brand" href="index.html"><b>S<span>.</span></b><span><strong>SPENCIERE</strong><small>ADMIN STUDIO</small></span></a>
+    <div class="sidebar-label">GESTÃO</div>
+    <a class="side-link active" href="#overview">▦ <span>Visão geral</span></a>
+    <a class="side-link" href="#vehicles">◇ <span>Veículos</span></a>
+    <a class="side-link" href="#customers">◎ <span>Clientes</span></a>
+    <a class="side-link" href="#queue">≋ <span>Fila pública</span></a>
+    <div class="sidebar-bottom"><a href="index.html">← Voltar ao site</a><button id="adminSignOut">Sair da conta</button></div>
+  </aside>
+  <main class="admin-main">
+    <header class="admin-topbar"><div><span class="admin-overline">SPENCIERE / CONTROLE INTERNO</span><h1>Painel de gestão</h1></div><div class="admin-user"><i></i><span id="adminEmail">Verificando acesso...</span></div></header>
+    <div id="adminNotice" class="admin-notice">Verificando permissões administrativas...</div>
+    <div id="adminWorkspace" class="hidden">
+      <section id="overview" class="admin-section">
+        <div class="admin-section-title"><div><span>RESUMO OPERACIONAL</span><h2>Visão geral</h2></div><button class="admin-button subtle" id="refreshData">Atualizar dados ↻</button></div>
+        <div class="metric-grid"><article><span>VEÍCULOS CADASTRADOS</span><b id="metricTotal">—</b><small>Registros no sistema</small></article><article><span>EM ATENDIMENTO</span><b id="metricActive">—</b><small>Serviços em andamento</small></article><article><span>PRONTOS PARA RETIRADA</span><b id="metricReady">—</b><small>Aguardando o cliente</small></article><article><span>CLIENTES</span><b id="metricCustomers">—</b><small>Contas cadastradas</small></article></div>
+      </section>
+      <section id="vehicles" class="admin-section">
+        <div class="admin-section-title"><div><span>OPERAÇÃO</span><h2>Veículos</h2></div><button class="admin-button" id="toggleVehicleForm">+ Cadastrar veículo</button></div>
+        <form id="vehicleForm" class="admin-form hidden">
+          <div class="form-heading"><b>Novo veículo</b><small>Os dados serão visíveis somente à equipe e ao cliente vinculado.</small></div>
+          <div class="form-grid"><label>Cliente<select name="ownerUid" id="ownerSelect" required><option value="">Carregando clientes...</option></select></label><label>Serviço<input name="serviceName" placeholder="Ex.: Polimento técnico" required></label><label>Marca<input name="make" placeholder="Ex.: BMW" required></label><label>Modelo<input name="model" placeholder="Ex.: 320i" required></label><label>Placa<input name="plate" placeholder="ABC1D23" maxlength="8" required></label><label>Cor<input name="color" placeholder="Preto"></label><label>Etapa inicial<select name="status"><option value="received">Veículo recebido</option><option value="washing">Lavagem externa</option><option value="interior">Higienização interna</option><option value="polishing">Polimento</option><option value="finishing">Finalização</option></select></label><label>Data de entrada<input name="entryDate" type="date" required></label></div>
+          <label class="full-label">Observação inicial<textarea name="notes" rows="2" placeholder="Observações importantes sobre o serviço (opcional)"></textarea></label>
+          <div class="form-actions"><button type="button" class="admin-button subtle" id="cancelVehicleForm">Cancelar</button><button type="submit" class="admin-button">Salvar veículo</button></div><p class="admin-feedback" id="vehicleFeedback"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>VEÍCULO</th><th>CLIENTE</th><th>SERVIÇO</th><th>STATUS</th><th>ATUALIZADO</th><th></th></tr></thead><tbody id="vehicleRows"><tr><td colspan="6">Carregando registros...</td></tr></tbody></table></div>
+      </section>
+      <section id="customers" class="admin-section">
+        <div class="admin-section-title"><div><span>RELACIONAMENTO</span><h2>Clientes cadastrados</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>NOME</th><th>E-MAIL</th><th>CADASTRO</th><th>VEÍCULOS</th></tr></thead><tbody id="customerRows"><tr><td colspan="4">Carregando clientes...</td></tr></tbody></table></div>
+      </section>
+      <section id="queue" class="admin-section">
+        <div class="admin-section-title"><div><span>INFORMAÇÃO PÚBLICA</span><h2>Fila de atendimento</h2></div></div>
+        <div class="queue-editor"><div><b>Veículos à frente</b><p>Somente este número agregado será exibido publicamente. Nenhum nome ou placa será exposto.</p></div><form id="queueForm"><label>Quantidade<input name="waitingCount" type="number" min="0" step="1" required></label><button class="admin-button" type="submit">Publicar quantidade</button></form><p id="queueFeedback" class="admin-feedback"></p></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
