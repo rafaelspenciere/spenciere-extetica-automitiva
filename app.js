@@ -1,7 +1,7 @@
 import {
   account, appwriteReady, registerAppwriteCustomer, loginAppwriteCustomer,
   logoutAppwriteCustomer, ensureAppwriteCustomerProfile,
-  getAppwriteCustomerVehicles, getAppwriteServiceOrders, getAppwriteQueue,
+  getAppwriteCustomerVehicles, getAppwriteServiceOrders, getAppwriteQueue, getAppwriteFileView,
   getAppwriteServiceHistory, statusLabel
 } from "./appwrite-client.js";
 
@@ -127,6 +127,8 @@ async function showCustomerArea(user) {
       }
       const history = await getAppwriteServiceHistory(order.$id).catch(() => []);
       const latest = history[0];
+      const photoIds = history.flatMap((item) => Array.isArray(item.photoFileIds) ? item.photoFileIds : []);
+      const photoLinks = photoIds.length ? '<div class="vehicle-photos">' + photoIds.map((id, index) => '<a href="' + safeText(getAppwriteFileView(id)) + '" target="_blank" rel="noopener">Ver foto ' + (index + 1) + ' ↗</a>').join("") + '</div>' : "";
       const updated = order.updatedAt || order.$updatedAt || order.$createdAt;
       const dateLabel = updated ? new Date(updated).toLocaleDateString("pt-BR") : "Atualização recente";
       const progress = stageProgress(order.status);
@@ -135,7 +137,7 @@ async function showCustomerArea(user) {
         safeText([vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Seu veículo") + '</h3>' +
         '<div class="vehicle-private-data">' + safeText(vehicle.plate || "Placa não informada") + '</div>' +
         '<div class="vehicle-status"><i></i>' + safeText(statusLabel(order.status)) + '</div>' +
-        '<div class="vehicle-progress"><span style="width:' + progress + '%"></span></div>' +
+        '<div class="vehicle-progress"><span style="width:' + progress + '%"></span></div>' + photoLinks +
         '<div class="vehicle-queue-position">' +
         (Number.isInteger(order.queuePosition) && order.queuePosition > 0
           ? 'Posição estimada: ' + order.queuePosition
