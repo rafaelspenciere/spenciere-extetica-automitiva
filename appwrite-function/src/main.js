@@ -1,6 +1,5 @@
 const endpoint = process.env.APPWRITE_FUNCTION_API_ENDPOINT || "https://cloud.appwrite.io/v1";
 const projectId = process.env.APPWRITE_FUNCTION_PROJECT_ID;
-const apiKey = process.env.APPWRITE_FUNCTION_API_KEY;
 const databaseId = "spenciere_main";
 const staffTeamId = "spenciere_staff";
 const tableIds = {
@@ -18,7 +17,7 @@ function teamPermission(action, role = "") {
 }
 function makeId() { return crypto.randomUUID().replaceAll("-", "").slice(0, 20); }
 
-async function api(path, method = "GET", body) {
+async function apiRequest(path, method = "GET", body, apiKey) {
   const url = new URL(path, endpoint);
   const response = await fetch(url, {
     method,
@@ -61,7 +60,7 @@ async function getRow(tableId, rowId) {
 async function updateRow(tableId, rowId, data) {
   return api(`/tablesdb/${databaseId}/tables/${tableId}/rows/${encodeURIComponent(rowId)}`, "PATCH", { data });
 }
-async function getStaff(userId) {
+async function getStaff(api, userId) {
   const path = queryUrl(`/teams/${staffTeamId}/memberships`, [
     { method: "equal", attribute: "userId", values: [userId] },
     { method: "limit", values: [10] }
@@ -93,7 +92,13 @@ function jsonError(res, err) {
 
 export default async ({ req, res, log, error }) => {
   try {
-    if (!projectId || !apiKey) throw new Error("Configuração interna incompleta.");
+    const apiKey = req.headers["x-appwrite-key"] || process.env.APPWRITE_FUNCTION_API_KEY;
+    if (!projectId || !apiKey) {
+      const err = new Error("A chave efêmera do Appwrite não foi fornecida à execução.");
+      err.status = 401;
+      throw err;
+    }
+    const api = (path, method = "GET", body) => apiRequest(path, method, body, apiKey);
     const userId = req.headers["x-appwrite-user-id"];
     if (!userId) return res.json({ ok: false, message: "Entre na sua conta para continuar." }, 401);
     const method = String(req.method || "GET").toUpperCase();
@@ -103,14 +108,14 @@ export default async ({ req, res, log, error }) => {
     const user = await api(`/users/${encodeURIComponent(userId)}`);
 
     if (path === "/profile" && method === "POST") {
-      const existing = await listRows(tableIds.customers, [
+      const existing = await listRows(api, tableIds.customers, [
         { method: "equal", attribute: "authUid", values: [userId] },
         { method: "limit", values: [1] }
       ]);
       if (existing.rows?.length) return res.json({ ok: true, profile: existing.rows[0], repaired: false });
       const name = String(body.name || user.name || user.email?.split("@")[0] || "Cliente").trim().slice(0, 120);
       const phone = String(body.phone || "").trim().slice(0, 30);
-      const profile = await createRow(tableIds.customers, {
+      const profile = await createRow(api, tableIds.customers, {
         authUid: userId, name, email: String(user.email || "").toLowerCase(), phone, createdAt: now
       }, [uidPermission("read", userId)]);
       return res.json({ ok: true, profile, repaired: true });
@@ -185,11 +190,11 @@ export default async ({ req, res, log, error }) => {
         const status = String(body.status || "");
         const allowed = ["scheduled", "received", "washing", "interior", "polishing", "finishing", "ready", "delivered", "cancelled"];
         if (!orderId || !allowed.includes(status)) return res.json({ ok: false, message: "Ordem ou status inválido." }, 400);
-        const order = await getRow(tableIds.orders, orderId);
+        const order = await getRow(api, tableIds.orders, orderId);
         const update = { status, updatedAt: now };
         if (status === "washing" && !order.startedAt) update.startedAt = now;
         if (status === "ready" || status === "delivered") update.completedAt = now;
-        const updated = await updateRow(tableIds.orders, orderId, update);
+        const updated = await updateRow(api, tableIds.orders, orderId, update);
         const titles = {
           scheduled: "Agendado", received: "Veículo recebido", washing: "Lavagem externa",
           interior: "Higienização interna", polishing: "Polimento", finishing: "Finalização",
