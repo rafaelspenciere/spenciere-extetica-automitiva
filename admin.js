@@ -212,6 +212,7 @@ form.addEventListener("submit", async (event) => {
       plate: String(data.get("plate") || "").trim().toUpperCase(),
       color: String(data.get("color") || "").trim(),
       status,
+      queueAhead: Math.max(0, Number(data.get("queueAhead") || 0)),
       currentStep: stepFor(status),
       entryDate: String(data.get("entryDate") || ""),
       notes: String(data.get("notes") || "").trim(),
