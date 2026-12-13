@@ -2,7 +2,7 @@ import {
   account, appwriteReady,
   getStaffMembership, getAppwriteAdminData,
   createAppwriteVehicleAndOrder, updateAppwriteOrderStatus,
-  saveAppwriteQueue, uploadAppwriteVehiclePhoto, createAppwritePhotoHistory
+  saveAppwriteQueue, uploadAppwriteVehiclePhoto, createAppwritePhotoHistory, getAdminSupportMessages, sendAdminSupportMessage
 } from "./appwrite-client.js";
 import { Query } from "https://sdk.appwrite.io/web/30.1.0/index.js";
 
@@ -317,3 +317,27 @@ $("#queueForm").addEventListener("submit", async (event) => {
     feedback.textContent = error.message || "Não foi possível publicar a fila.";
   }
 });
+
+let supportMessages=[];
+let activeConversation="";
+async function loadSupport(){
+ supportMessages=await getAdminSupportMessages();
+ const grouped=new Map();
+ supportMessages.forEach(m=>{if(!grouped.has(m.conversationId))grouped.set(m.conversationId,[]);grouped.get(m.conversationId).push(m);});
+ const threads=[...grouped.entries()].sort((a,b)=>new Date(b[1].at(-1).createdAt)-new Date(a[1].at(-1).createdAt));
+ $("#supportThreads").innerHTML=threads.length?threads.map(([id,msgs])=>{const last=msgs.at(-1);return '<button class="support-thread '+(id===activeConversation?'selected':'')+'" data-thread="'+escapeHTML(id)+'"><b>'+escapeHTML(last.customerName)+'</b><small>'+escapeHTML(last.customerEmail)+'</small><span>'+escapeHTML(last.message.slice(0,90))+'</span></button>';}).join(""):'Nenhuma mensagem recebida ainda.';
+ if(activeConversation)renderSupportThread();
+}
+function renderSupportThread(){
+ const msgs=supportMessages.filter(m=>m.conversationId===activeConversation).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+ if(!msgs.length){$("#supportThreadTitle").textContent="Selecione uma conversa";$("#supportThreadMessages").innerHTML="";return;}
+ $("#supportThreadTitle").textContent=msgs[0].customerName+" · "+msgs[0].customerEmail;
+ $("#supportThreadMessages").innerHTML=msgs.map(m=>'<article class="support-admin-message '+(m.senderRole==="staff"?"staff":"customer")+'"><small>'+(m.senderRole==="staff"?"Equipe":"Cliente")+' · '+new Date(m.createdAt).toLocaleString("pt-BR")+'</small><p>'+escapeHTML(m.message)+'</p></article>').join("");
+ $("#supportThreadMessages").scrollTop=$("#supportThreadMessages").scrollHeight;
+}
+$("#supportThreads").addEventListener("click",e=>{const b=e.target.closest("[data-thread]");if(!b)return;activeConversation=b.dataset.thread;loadSupport();});
+$("#refreshSupport").addEventListener("click",()=>loadSupport().catch(e=>$("#supportThreads").textContent=e.message));
+$("#supportReplyForm").addEventListener("submit",async e=>{e.preventDefault();if(!activeConversation)return;const form=e.currentTarget;const input=form.elements.message;const btn=form.querySelector("button");const message=input.value.trim();if(!message)return;btn.disabled=true;$("#supportReplyFeedback").textContent="Enviando...";
+try{await sendAdminSupportMessage(activeConversation,message);input.value="";$("#supportReplyFeedback").textContent="Resposta enviada.";await loadSupport();}
+catch(err){$("#supportReplyFeedback").textContent=err.message||"Não foi possível responder.";}
+finally{btn.disabled=false;}});
