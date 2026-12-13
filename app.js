@@ -149,7 +149,7 @@ async function showCustomerArea(user) {
       return '<article class="vehicle-card"><div class="vehicle-card-top"><span>VEÍCULO EM SERVIÇO</span><small>' +
         safeText(updated) + '</small></div><h3>' + safeText(title) + '</h3>' +
         '<div class="vehicle-private-data">' + safeText(vehicle.plate || "Placa não informada") + '</div>' +
-        '<div class="vehicle-status"><i></i>' + safeText(statusLabel(vehicle.status)) + '</div>' +
+        '<div class="vehicle-status"><i></i>' + safeText(statusLabel(vehicle.status)) + '</div>' + '<div class="vehicle-queue-position">' + (Number.isInteger(vehicle.queueAhead) ? ('Posição estimada: ' + (vehicle.queueAhead + 1) + ' · ' + vehicle.queueAhead + ' veículo(s) à frente') : 'Posição na fila ainda não informada') + '</div>' +
         '<p>' + safeText(vehicle.currentStep || "A equipe atualizará esta etapa durante o serviço.") + '</p></article>';
     }).join("");
   } catch (error) {
