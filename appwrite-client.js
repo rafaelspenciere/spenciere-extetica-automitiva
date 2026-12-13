@@ -5,6 +5,28 @@ export const supabase = createClient(supabaseConfig.url, supabaseConfig.publisha
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
+
+function authErrorMessage(error, fallback) {
+  const code = String(error?.code || error?.status || "").toLowerCase();
+  const message = String(error?.message || "").toLowerCase();
+  if (code === "email_exists" || code === "user_already_exists" || message.includes("already registered") || message.includes("already exists")) {
+    return "Este e-mail já possui uma conta. Entre na sua conta ou use a recuperação de senha.";
+  }
+  if (code === "invalid_credentials" || message.includes("invalid login credentials")) {
+    return "E-mail ou senha incorretos. Confira os dados ou recupere sua senha.";
+  }
+  if (code === "weak_password" || message.includes("password should be")) {
+    return "A senha precisa ter pelo menos 8 caracteres e atender aos requisitos de segurança.";
+  }
+  if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
+    return "Confirme seu e-mail antes de entrar. Verifique também a caixa de spam.";
+  }
+  if (code === "over_email_send_rate_limit" || message.includes("rate limit")) {
+    return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.";
+  }
+  return error?.message || fallback;
+}
+
 const normalizeUser = (user) => user ? ({
   ...user,
   $id: user.id,
