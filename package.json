@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:security": "node --test tests/firestore-security.test.js"
+    "test:security": "node --test tests/firestore-security.test.js",
+    "test:appwrite": "node --test tests/appwrite-contract.test.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
