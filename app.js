@@ -1,12 +1,9 @@
-import { firebaseConfig } from "./firebase-config.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut
-} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-import {
-  getFirestore, doc, setDoc, collection, query, where, getDocs
-} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+  account, appwriteReady, registerAppwriteCustomer, loginAppwriteCustomer,
+  logoutAppwriteCustomer, ensureAppwriteCustomerProfile,
+  getAppwriteCustomerVehicles, getAppwriteServiceOrders,
+  getAppwriteServiceHistory, statusLabel
+} from "./appwrite-client.js";
 
 const $ = (selector) => document.querySelector(selector);
 const authDialog = $("#authDialog");
@@ -18,29 +15,8 @@ const authSubmit = $("#authSubmit");
 const nameField = $("#nameField");
 const forgotPassword = $("#forgotPassword");
 const toast = $("#toast");
-let auth = null;
-let db = null;
-let firebaseReady = false;
 let authMode = "login";
-
-function isConfigured() {
-  const values = Object.values(firebaseConfig || {});
-  return values.length >= 6 && values.every((value) =>
-    typeof value === "string" && value.trim() &&
-    !/COLOQUE_|SEU_|YOUR_|REPLACE_/i.test(value)
-  );
-}
-
-if (isConfigured()) {
-  try {
-    const app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-    firebaseReady = true;
-  } catch (error) {
-    console.error("Falha ao inicializar Firebase:", error);
-  }
-}
+let currentUser = null;
 
 function notify(message) {
   toast.textContent = message;
@@ -54,8 +30,8 @@ function openAuth(mode) {
   if (typeof authDialog.showModal === "function") authDialog.showModal();
   else authDialog.setAttribute("open", "");
   document.body.classList.add("dialog-open");
-  if (!firebaseReady) {
-    authFeedback.textContent = "Configure o Firebase em firebase-config.js para ativar a área do cliente.";
+  if (!appwriteReady) {
+    authFeedback.textContent = "O portal está sendo conectado ao novo banco de dados. Tente novamente em instantes.";
   }
 }
 
@@ -83,31 +59,23 @@ function setAuthMode(mode) {
 }
 
 function safeText(value) {
-  return String(value || "").replace(/[&<>"']/g, (character) => ({
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
   })[character]);
 }
 
-function statusLabel(status) {
-  const labels = {
-    received: "Veículo recebido",
-    washing: "Lavagem em andamento",
-    interior: "Higienização interna",
-    polishing: "Polimento",
-    finishing: "Finalização",
-    ready: "Pronto para retirada",
-    delivered: "Entregue"
-  };
-  return labels[status] || "Em acompanhamento";
+function stageProgress(status) {
+  const stages = ["received", "washing", "interior", "polishing", "finishing", "ready", "delivered"];
+  const index = Math.max(0, stages.indexOf(status));
+  return Math.round(((index + 1) / stages.length) * 100);
 }
 
 async function showCustomerArea(user) {
-  const name = user.displayName || user.email?.split("@")[0] || "Cliente";
-  const token = await user.getIdTokenResult();
-  const isAdmin = token.claims.admin === true;
+  currentUser = user;
+  await ensureAppwriteCustomerProfile(user);
   authForm.classList.add("hidden");
   authDescription.textContent = "Acompanhe as atualizações do seu atendimento.";
-  authTitle.textContent = "Olá, " + name.split(" ")[0] + ".";
+  authTitle.textContent = "Olá, " + (user.name || user.email?.split("@")[0] || "Cliente").split(" ")[0] + ".";
   let dashboard = $("#customerDashboard");
   if (!dashboard) {
     dashboard = document.createElement("section");
@@ -118,63 +86,81 @@ async function showCustomerArea(user) {
   dashboard.classList.remove("hidden");
   dashboard.innerHTML =
     '<div class="dashboard-welcome"><span class="dashboard-label">MINHA ÁREA</span>' +
-    '<p>Seus veículos e atualizações aparecem aqui quando forem vinculados ao seu cadastro pela equipe Spenciere.</p></div>' +
+    '<p>Seus veículos, serviços e atualizações aparecem aqui.</p></div>' +
     '<div id="vehicleList" class="vehicle-list"><p class="dashboard-loading">Carregando seus veículos...</p></div>' +
-    (isAdmin ? '<div class="admin-access-note">Acesso administrativo reconhecido. O painel de gestão será disponibilizado na próxima etapa.</div>' : "") +
     '<button type="button" class="signout-button" id="signOutButton">Sair da conta</button>';
 
   $("#signOutButton").addEventListener("click", async () => {
-    await signOut(auth);
-    dashboard.classList.add("hidden");
-    authForm.classList.remove("hidden");
-    setAuthMode("login");
-    notify("Você saiu da sua conta.");
+    try {
+      await logoutAppwriteCustomer();
+      currentUser = null;
+      dashboard.classList.add("hidden");
+      authForm.classList.remove("hidden");
+      setAuthMode("login");
+      notify("Você saiu da sua conta.");
+    } catch (error) {
+      notify("Não foi possível encerrar a sessão. Tente novamente.");
+    }
   });
 
   try {
-    const vehiclesQuery = query(collection(db, "vehicles"), where("ownerUid", "==", user.uid));
-    const snapshot = await getDocs(vehiclesQuery);
+    const [vehicles, orders] = await Promise.all([
+      getAppwriteCustomerVehicles(user.$id),
+      getAppwriteServiceOrders(user.$id)
+    ]);
     const vehicleList = $("#vehicleList");
-    if (snapshot.empty) {
+    if (!vehicles.length) {
       vehicleList.innerHTML =
         '<div class="empty-vehicles"><span>◇</span><b>Nenhum veículo vinculado ainda</b>' +
         '<p>Quando a equipe cadastrar seu veículo, o acompanhamento aparecerá automaticamente nesta área.</p></div>';
       return;
     }
-    vehicleList.innerHTML = snapshot.docs.map((vehicleDoc) => {
-      const vehicle = vehicleDoc.data();
-      const title = [vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Seu veículo";
-      const updated = vehicle.updatedAt && vehicle.updatedAt.toDate
-        ? vehicle.updatedAt.toDate().toLocaleDateString("pt-BR")
-        : "Atualização recente";
-      const stages = ["received", "washing", "interior", "polishing", "finishing", "ready", "delivered"];
-      const stageIndex = Math.max(0, stages.indexOf(vehicle.status));
-      const progress = Math.round(((stageIndex + 1) / stages.length) * 100);
-      const photos = Array.isArray(vehicle.photos) ? vehicle.photos : [];
-      const photoLinks = photos.length
-        ? '<div class="vehicle-photos">' + photos.map((url, index) => '<a href="' + safeText(url) + '" target="_blank" rel="noopener">Ver foto ' + (index + 1) + ' ↗</a>').join("") + '</div>'
-        : "";
+
+    const cards = await Promise.all(vehicles.map(async (vehicle) => {
+      const order = orders.filter((item) => item.vehicleId === vehicle.$id)
+        .sort((a, b) => new Date(b.createdAt || b.$createdAt) - new Date(a.createdAt || a.$createdAt))[0];
+      if (!order) {
+        return '<article class="vehicle-card"><div class="vehicle-card-top"><span>VEÍCULO CADASTRADO</span></div>' +
+          '<h3>' + safeText([vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Seu veículo") + '</h3>' +
+          '<div class="vehicle-private-data">' + safeText(vehicle.plate || "Placa não informada") + '</div>' +
+          '<p>A equipe ainda não iniciou uma ordem de serviço para este veículo.</p></article>';
+      }
+      const history = await getAppwriteServiceHistory(order.$id).catch(() => []);
+      const latest = history[0];
+      const updated = order.updatedAt || order.$updatedAt || order.$createdAt;
+      const dateLabel = updated ? new Date(updated).toLocaleDateString("pt-BR") : "Atualização recente";
+      const progress = stageProgress(order.status);
       return '<article class="vehicle-card"><div class="vehicle-card-top"><span>VEÍCULO EM SERVIÇO</span><small>' +
-        safeText(updated) + '</small></div><h3>' + safeText(title) + '</h3>' +
+        safeText(dateLabel) + '</small></div><h3>' +
+        safeText([vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Seu veículo") + '</h3>' +
         '<div class="vehicle-private-data">' + safeText(vehicle.plate || "Placa não informada") + '</div>' +
-        '<div class="vehicle-status"><i></i>' + safeText(statusLabel(vehicle.status)) + '</div>' +
-        '<div class="vehicle-progress"><span style="width:' + progress + '%"></span></div>' + photoLinks +
-        '<div class="vehicle-queue-position">' + (Number.isInteger(vehicle.queueAhead) ? ('Posição estimada: ' + (vehicle.queueAhead + 1) + ' · ' + vehicle.queueAhead + ' veículo(s) à frente') : 'Posição na fila ainda não informada') + '</div>' +
-        '<p>' + safeText(vehicle.currentStep || "A equipe atualizará esta etapa durante o serviço.") + '</p></article>';
-    }).join("");
+        '<div class="vehicle-status"><i></i>' + safeText(statusLabel(order.status)) + '</div>' +
+        '<div class="vehicle-progress"><span style="width:' + progress + '%"></span></div>' +
+        '<div class="vehicle-queue-position">' +
+        (Number.isInteger(order.queuePosition) && order.queuePosition > 0
+          ? 'Posição estimada: ' + order.queuePosition
+          : 'A equipe atualizará a previsão da fila quando necessário') + '</div>' +
+        '<p>' + safeText(latest?.details || order.description || "A equipe atualizará esta etapa durante o serviço.") + '</p></article>';
+    }));
+    vehicleList.innerHTML = cards.join("");
   } catch (error) {
-    console.error("Erro ao carregar veículos:", error);
+    console.error("Erro ao carregar dados do cliente:", error);
     $("#vehicleList").innerHTML =
-      '<p class="dashboard-error">Não foi possível carregar os veículos. Verifique as regras do Firestore e tente novamente.</p>';
+      '<p class="dashboard-error">Não foi possível carregar seus veículos. Atualize a página ou tente novamente mais tarde.</p>';
   }
 }
 
 document.querySelectorAll("[data-open-auth]").forEach((button) => {
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
     $("#mainNav").classList.remove("open");
     $("#menuToggle").setAttribute("aria-expanded", "false");
     openAuth("login");
-    if (firebaseReady && auth.currentUser) showCustomerArea(auth.currentUser);
+    try {
+      const user = await account.get();
+      await showCustomerArea(user);
+    } catch {
+      currentUser = null;
+    }
   });
 });
 
@@ -188,8 +174,8 @@ document.querySelectorAll("[data-auth-mode]").forEach((button) => {
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!firebaseReady) {
-    authFeedback.textContent = "Firebase ainda não configurado. Preencha firebase-config.js e ative Authentication e Firestore no console.";
+  if (!appwriteReady) {
+    authFeedback.textContent = "O Appwrite ainda não está disponível. Tente novamente em instantes.";
     return;
   }
   const formData = new FormData(authForm);
@@ -204,30 +190,22 @@ authForm.addEventListener("submit", async (event) => {
     if (authMode === "register") {
       if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
       if (!name) throw new Error("Informe seu nome completo.");
-      const credential = await createUserWithEmailAndPassword(auth, email, password);
-      user = credential.user;
-      await updateProfile(user, { displayName: name });
-      await setDoc(doc(db, "users", user.uid), {
-        displayName: name,
-        email: user.email,
-        role: "customer",
-        createdAt: new Date().toISOString()
-      });
+      user = await registerAppwriteCustomer({ name, email, password });
     } else {
-      const credential = await signInWithEmailAndPassword(auth, email, password);
-      user = credential.user;
+      user = await loginAppwriteCustomer({ email, password });
     }
     authFeedback.textContent = "Acesso realizado com sucesso.";
     await showCustomerArea(user);
   } catch (error) {
+    const code = error.code || error.type || "";
     const messages = {
-      "auth/email-already-in-use": "Este e-mail já possui cadastro. Entre na sua conta.",
-      "auth/invalid-email": "Informe um e-mail válido.",
-      "auth/invalid-credential": "E-mail ou senha incorretos.",
-      "auth/weak-password": "A senha precisa ter pelo menos 8 caracteres.",
-      "auth/network-request-failed": "Falha de conexão. Verifique sua internet."
+      409: "Este e-mail já possui cadastro. Entre na sua conta.",
+      400: "Confira o e-mail e a senha informados.",
+      user_already_exists: "Este e-mail já possui cadastro. Entre na sua conta.",
+      user_invalid_credentials: "E-mail ou senha incorretos.",
+      user_password_mismatch: "As senhas não coincidem."
     };
-    authFeedback.textContent = messages[error.code] || error.message || "Não foi possível concluir. Tente novamente.";
+    authFeedback.textContent = messages[code] || error.message || "Não foi possível concluir. Tente novamente.";
   } finally {
     authSubmit.disabled = false;
     authSubmit.innerHTML = authMode === "register"
@@ -237,30 +215,20 @@ authForm.addEventListener("submit", async (event) => {
 });
 
 forgotPassword.addEventListener("click", async () => {
-  if (!firebaseReady) {
-    authFeedback.textContent = "Configure o Firebase para ativar a recuperação de senha.";
-    return;
-  }
   const email = String(new FormData(authForm).get("email") || "").trim();
   if (!email) {
     authFeedback.textContent = "Digite seu e-mail no campo acima para receber o link de recuperação.";
     return;
   }
   try {
-    await sendPasswordResetEmail(auth, email);
+    const recoveryUrl = new URL("reset-password.html", window.location.href).href;
+    await account.createRecovery({ email, url: recoveryUrl });
     authFeedback.textContent = "Se o endereço estiver cadastrado, você receberá as instruções de recuperação.";
   } catch (error) {
-    authFeedback.textContent = error.code === "auth/invalid-email"
-      ? "Informe um e-mail válido."
-      : "Não foi possível enviar o e-mail agora. Tente novamente.";
+    console.error("Falha na recuperação de senha:", error);
+    authFeedback.textContent = "Não foi possível enviar o e-mail agora. Verifique a configuração de e-mail do Appwrite e tente novamente.";
   }
 });
-
-if (firebaseReady) {
-  onAuthStateChanged(auth, (user) => {
-    if (user && authDialog.open) showCustomerArea(user);
-  });
-}
 
 $("#menuToggle").addEventListener("click", () => {
   const nav = $("#mainNav");
@@ -284,7 +252,3 @@ const observer = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.12 });
 document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
-
-if (!firebaseReady) {
-  console.info("Spenciere: interface pública ativa; autenticação aguardando configuração do Firebase.");
-}
