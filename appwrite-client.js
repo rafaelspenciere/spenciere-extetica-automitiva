@@ -46,37 +46,15 @@ const list = async (tableId, queries = []) => {
 export async function registerAppwriteCustomer({ name, email, password, phone = "" }) {
   if (!appwriteReady) throw new Error("O portal ainda não está conectado ao Appwrite.");
   const normalizedEmail = email.trim().toLowerCase();
-  const user = await account.create({
-    userId: ID.unique(),
-    email: normalizedEmail,
-    password,
-    name: name.trim()
-  });
-
+  await account.create({ userId: ID.unique(), email: normalizedEmail, password, name: name.trim() });
   await account.createEmailPasswordSession({ email: normalizedEmail, password });
-  try {
-    await tablesDB.createRow({
-      databaseId: config.databaseId,
-      tableId: table("customers"),
-      rowId: ID.unique(),
-      data: {
-        authUid: user.$id,
-        name: name.trim(),
-        email: normalizedEmail,
-        phone: phone.trim(),
-        createdAt: new Date().toISOString()
-      },
-      permissions: [Permission.read(Role.user(user.$id))]
-    });
-  } catch (error) {
-    // A conta continua válida; o perfil será reparado no próximo login.
-    console.error("Perfil inicial pendente:", error);
-  }
-  return account.get();
+  const user = await account.get();
+  await ensureAppwriteCustomerProfile(user, { name, phone });
+  return user;
 }
 
-export async function ensureAppwriteCustomerProfile(user) {
-  const result = await callSecureApi("/profile", "POST", { name: user.name || "" });
+export async function ensureAppwriteCustomerProfile(user, extra = {}) {
+  const result = await callSecureApi("/profile", "POST", { name: extra.name || user.name || "", phone: extra.phone || "" });
   return result.profile || null;
 }
 
@@ -182,37 +160,6 @@ export async function getAppwriteQueue() {
   }
 }
 
-export async function saveAppwriteQueue({ waitingCount, estimatedMinutes = 0, publicMessage = "", staffUid }) {
-  const data = {
-    waitingCount: Math.max(0, Math.min(500, Number(waitingCount) || 0)),
-    estimatedMinutes: Math.max(0, Number(estimatedMinutes) || 0),
-    publicMessage: String(publicMessage || "").slice(0, 300),
-    updatedAt: new Date().toISOString(),
-    updatedBy: staffUid
-  };
-  try {
-    return await tablesDB.updateRow({
-      databaseId: config.databaseId,
-      tableId: table("queue"),
-      rowId: "current",
-      data
-    });
-  } catch (error) {
-    if (error.code !== 404) throw error;
-    return tablesDB.createRow({
-      databaseId: config.databaseId,
-      tableId: table("queue"),
-      rowId: "current",
-      data,
-      permissions: [
-        Permission.read(Role.any()),
-        Permission.update(Role.team(config.staffTeamId, ["owner"])),
-        Permission.update(Role.team(config.staffTeamId, ["admin"])),
-        Permission.update(Role.team(config.staffTeamId, ["manager"]))
-      ]
-    });
-  }
-}
 
 export async function uploadAppwriteVehiclePhoto(file, customerUid) {
   if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
