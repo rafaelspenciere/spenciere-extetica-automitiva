@@ -21,7 +21,7 @@ async function callSecureApi(path, method = "GET", data = {}) {
   const execution = await functions.createExecution({
     functionId: config.functionId,
     body: JSON.stringify({ ...data, __route: path }),
-    path,
+    xpath: path,
     method,
     async: false,
     headers: { "Content-Type": "application/json" }
