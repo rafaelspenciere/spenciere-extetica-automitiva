@@ -21,7 +21,6 @@ jobs:
           node --input-type=module --check < supabase-config.js
           node --input-type=module --check < admin.js
           node --input-type=module --check < cliente.js
-          node --input-type=module --check < reset-password.html
       - name: Test Supabase integration contracts
         run: npm run test:supabase
       - name: Test Firestore legacy security rules in emulator
