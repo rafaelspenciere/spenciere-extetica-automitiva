@@ -49,6 +49,16 @@ O script usa o Firebase Admin SDK e define apenas a claim `admin: true` para o e
 - O Firestore tem cotas gratuitas diárias; ao excedê-las, o serviço pode ser limitado até a renovação da cota.
 - O formulário de contato comercial e o rastreamento público por código ainda não estão implementados; o acompanhamento disponível é pela área autenticada do cliente.
 
+## Appwrite (backend novo em homologação)
+- Projeto Appwrite: `6b1e0138000b9ce113fd`, região NYC, plano gratuito.
+- Banco `spenciere_main`: clientes, equipe, veículos, ordens de serviço, histórico e fila.
+- Bucket privado `vehicle_photos`: JPG/JPEG/PNG/WebP, até 10 MB, criptografia e remoção de metadados.
+- Plataformas web autorizadas: `rafaelspenciere.github.io` e `localhost`.
+- `appwrite-config.js` contém somente identificadores públicos; `appwrite-client.js` contém a camada inicial de Auth, perfil do cliente, consultas próprias e upload privado.
+- O site publicado continua usando Firebase enquanto a integração Appwrite é validada. Não apagar o Firebase nem migrar usuários antes de testar cadastro, login, permissões e recuperação de conta.
+- Nenhuma chave de API é usada no navegador. Operações administrativas e permissões da equipe precisam de validação confiável no servidor.
+- Antes de habilitar o Appwrite no site, configurar e testar as permissões de leitura/escrita por usuário nas tabelas e testar o bucket com contas distintas.
+
 ## Publicar no GitHub Pages
 1. Abra o repositório no GitHub.
 2. Entre em **Settings > Pages**.
