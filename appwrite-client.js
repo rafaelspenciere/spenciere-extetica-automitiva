@@ -106,7 +106,7 @@ export async function createAppwriteVehicleAndOrder({ customer, vehicle, order }
   const customerId = customer.authUid || customer.id;
   const insertedVehicle = unwrap(await supabase.from("vehicles").insert({ ...vehicle, customerId }).select().single());
   try {
-    const insertedOrder = unwrap(await supabase.from("service_orders").insert({ ...order, customerId, vehicleId: insertedVehicle.id }).select().single());
+    const insertedOrder = unwrap(await supabase.from("service_orders").insert({ ...order, scheduledAt: order.scheduledAt || null, customerId, vehicleId: insertedVehicle.id }).select().single());
     await supabase.from("service_history").insert({ orderId: insertedOrder.id, vehicleId: insertedVehicle.id, customerId, status: order.status, title: "Veículo recebido", details: order.description || "Ordem de serviço criada.", createdBy: (await account.get()).id });
     return { vehicle: withLegacyId(insertedVehicle), order: withLegacyId(insertedOrder) };
   } catch (error) {
