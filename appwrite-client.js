@@ -139,7 +139,7 @@ export async function createAppwritePhotoHistory(order, staffUid, fileIds) {
       status: order.status,
       title: "Fotos adicionadas ao atendimento",
       details: "A equipe adicionou fotos para acompanhamento do serviço.",
-      photoFileIds: fileIds,
+      photoFileIds: JSON.stringify(fileIds),
       createdBy: staffUid,
       createdAt: new Date().toISOString()
     },
