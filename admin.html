@@ -16,6 +16,7 @@
     <a class="side-link" href="#vehicles">◇ <span>Veículos</span></a>
     <a class="side-link" href="#customers">◎ <span>Clientes</span></a>
     <a class="side-link" href="#queue">≋ <span>Fila pública</span></a>
+    <a class="side-link" href="#support">✉ <span>Mensagens</span></a>
     <div class="sidebar-bottom"><a href="index.html">← Voltar ao site</a><button id="adminSignOut">Sair da conta</button></div>
   </aside>
   <main class="admin-main">
@@ -40,6 +41,7 @@
         <div class="admin-section-title"><div><span>RELACIONAMENTO</span><h2>Clientes cadastrados</h2></div></div>
         <div class="table-wrap"><table><thead><tr><th>NOME</th><th>E-MAIL</th><th>CADASTRO</th><th>VEÍCULOS</th></tr></thead><tbody id="customerRows"><tr><td colspan="4">Carregando clientes...</td></tr></tbody></table></div>
       </section>
+      <section id="support" class="admin-section"><div class="admin-section-title"><div><span>RELACIONAMENTO</span><h2>Atendimento ao cliente</h2></div><button class="admin-button subtle" id="refreshSupport">Atualizar mensagens ↻</button></div><div class="support-admin-layout"><div id="supportThreads" class="support-threads">Carregando conversas...</div><div class="support-admin-chat"><div id="supportThreadTitle">Selecione uma conversa</div><div id="supportThreadMessages" class="support-thread-messages"></div><form id="supportReplyForm"><textarea name="message" maxlength="4000" required placeholder="Responder ao cliente..."></textarea><button class="admin-button" type="submit">Enviar resposta ↗</button><p id="supportReplyFeedback" class="admin-feedback"></p></form></div></div></section>
       <section id="queue" class="admin-section">
         <div class="admin-section-title"><div><span>INFORMAÇÃO PÚBLICA</span><h2>Fila de atendimento</h2></div></div>
         <div class="queue-editor"><div><b>Veículos à frente</b><p>Somente este número agregado será exibido publicamente. Nenhum nome ou placa será exposto.</p></div><form id="queueForm"><label>Quantidade<input name="waitingCount" type="number" min="0" step="1" required></label><button class="admin-button" type="submit">Publicar quantidade</button></form><p id="queueFeedback" class="admin-feedback"></p></div>
