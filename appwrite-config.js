@@ -11,5 +11,6 @@ export const appwriteConfig = {
     history: "service_history",
     queue: "queue_settings"
   },
-  storage: { vehiclePhotos: "vehicle_photos" }
+  storage: { vehiclePhotos: "vehicle_photos" },
+  staffTeamId: "spenciere_staff"
 };
