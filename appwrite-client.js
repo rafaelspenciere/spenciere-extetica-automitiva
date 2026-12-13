@@ -220,3 +220,20 @@ export function statusLabel(status) {
 }
 
 export { config as appwriteConfig, client };
+
+export async function getCustomerSupportMessages() {
+  const result = await callSecureApi("/support/messages", "GET");
+  return result.messages || [];
+}
+export async function sendCustomerSupportMessage(message) {
+  const result = await callSecureApi("/support/messages", "POST", { message });
+  return result.message;
+}
+export async function getAdminSupportMessages() {
+  const result = await callSecureApi("/admin/messages", "GET");
+  return result.messages || [];
+}
+export async function sendAdminSupportMessage(conversationId, message) {
+  const result = await callSecureApi("/admin/messages", "POST", { conversationId, message });
+  return result.message;
+}
