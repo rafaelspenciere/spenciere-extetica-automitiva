@@ -1,239 +1,171 @@
-import { Client } from "https://sdk.appwrite.io/web/30.1.0/client.js";
-import { Account } from "https://sdk.appwrite.io/web/30.1.0/account.js";
-import { TablesDB } from "https://sdk.appwrite.io/web/30.1.0/tables-db.js";
-import { Storage } from "https://sdk.appwrite.io/web/30.1.0/storage.js";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.90.1";
+import { supabaseConfig } from "./supabase-config.js";
 
-import { ID, Permission, Role, Query, Functions } from "https://sdk.appwrite.io/web/30.1.0/index.js";
-import { appwriteConfig as config } from "./appwrite-config.js";
+export const supabase = createClient(supabaseConfig.url, supabaseConfig.publishableKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 
-const client = new Client().setEndpoint(config.endpoint).setProject(config.projectId);
-export const account = new Account(client);
-export const tablesDB = new TablesDB(client);
-export const storage = new Storage(client);
-export const functions = new Functions(client);
-export const appwriteReady = Boolean(config.endpoint && config.projectId && config.databaseId && config.functionId);
+const normalizeUser = (user) => user ? ({
+  ...user,
+  $id: user.id,
+  name: user.user_metadata?.name || user.user_metadata?.full_name || user.email?.split("@")[0] || ""
+}) : null;
 
-const table = (key) => config.tables[key];
-const ownerRead = (uid) => [Permission.read(Role.user(uid))];
-const staffRead = () => Permission.read(Role.team(config.staffTeamId));
-
-async function callSecureApi(path, method = "GET", data = {}) {
-  const execution = await functions.createExecution({
-    functionId: config.functionId,
-    body: JSON.stringify({ ...data, __route: path }),
-    xpath: path,
-    method,
-    async: false,
-    headers: { "Content-Type": "application/json" }
-  });
-  let result = {};
-  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
-  catch { throw new Error("A API do Appwrite retornou uma resposta inválida."); }
-  if (execution.responseStatusCode >= 400 || result.ok === false) {
-    throw new Error(result.message || "A operação não foi autorizada pelo Appwrite.");
+export const account = {
+  async get() {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    return normalizeUser(data.user);
+  },
+  async create({ email, password, name }) {
+    const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name } } });
+    if (error) throw error;
+    return normalizeUser(data.user);
+  },
+  async createEmailPasswordSession({ email, password }) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (error) throw error;
+    return normalizeUser(data.user);
+  },
+  async deleteSession() {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  },
+  async createRecovery({ email, url }) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: url });
+    if (error) throw error;
   }
-  return result;
-}
-const list = async (tableId, queries = []) => {
-  const result = await tablesDB.listRows({
-    databaseId: config.databaseId,
-    tableId,
-    queries: queries.some((item) => String(item).includes("limit")) ? queries : [...queries, Query.limit(100)]
-  });
-  return result.rows || [];
 };
 
+export const appwriteReady = Boolean(supabaseConfig.url && supabaseConfig.publishableKey);
+export const appwriteConfig = { tables: { customers: "profiles", vehicles: "vehicles", orders: "service_orders", history: "service_history", queue: "queue_settings", messages: "customer_messages" }, storage: { vehiclePhotos: "vehicle_photos" } };
+
+const unwrap = ({ data, error }) => { if (error) throw error; return data; };
+const withLegacyId = (row) => row ? ({ ...row, $id: row.id, $createdAt: row.createdAt || row.created_at, $updatedAt: row.updatedAt || row.updated_at }) : null;
+
 export async function registerAppwriteCustomer({ name, email, password, phone = "" }) {
-  if (!appwriteReady) throw new Error("O portal ainda não está conectado ao Appwrite.");
-  const normalizedEmail = email.trim().toLowerCase();
-  await account.create({ userId: ID.unique(), email: normalizedEmail, password, name: name.trim() });
-  await account.createEmailPasswordSession({ email: normalizedEmail, password });
-  const user = await account.get();
-  await ensureAppwriteCustomerProfile(user, { name, phone });
-  return user;
+  const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name, phone } } });
+  if (error) throw error;
+  if (!data.session) throw new Error("Cadastro iniciado. Confirme seu e-mail para ativar a conta e depois entre no portal.");
+  await ensureAppwriteCustomerProfile(normalizeUser(data.user), { name, phone });
+  return normalizeUser(data.user);
 }
-
 export async function ensureAppwriteCustomerProfile(user, extra = {}) {
-  const result = await callSecureApi("/profile", "POST", { name: extra.name || user.name || "", phone: extra.phone || "" });
-  return result.profile || null;
+  const uid = user?.id || user?.$id;
+  if (!uid) throw new Error("Sessão inválida. Entre novamente.");
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Perfil ainda não foi criado. Saia e entre novamente.");
+  if (extra.name || extra.phone) {
+    const updates = {};
+    if (extra.name) updates.name = extra.name.trim();
+    if (extra.phone) updates.phone = extra.phone.trim();
+    const { error: updateError } = await supabase.from("profiles").update(updates).eq("id", uid);
+    if (updateError) throw updateError;
+  }
+  return data;
 }
-
 export async function loginAppwriteCustomer({ email, password }) {
-  const normalizedEmail = email.trim().toLowerCase();
-  let activeUser = null;
-
-  // Appwrite permits only one active session per browser client.
-  // Reuse the current session when it already belongs to this account.
-  try {
-    activeUser = await account.get();
-  } catch (error) {
-    if (error.code !== 401) throw error;
-  }
-
-  if (activeUser && activeUser.email?.toLowerCase() !== normalizedEmail) {
-    await account.deleteSession({ sessionId: "current" });
-    activeUser = null;
-  }
-
-  if (!activeUser) {
-    await account.createEmailPasswordSession({
-      email: normalizedEmail,
-      password
-    });
-    activeUser = await account.get();
-  }
-
-  await ensureAppwriteCustomerProfile(activeUser);
-  return activeUser;
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (error) throw error;
+  await ensureAppwriteCustomerProfile(normalizeUser(data.user));
+  return normalizeUser(data.user);
 }
-
 export async function logoutAppwriteCustomer() {
-  try {
-    await account.deleteSession({ sessionId: "current" });
-  } catch (error) {
-    if (error.code !== 401) throw error;
-  }
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
-
 export async function getAppwriteCustomerProfile(uid) {
-  const rows = await list(table("customers"), [Query.equal("authUid", uid)]);
-  return rows[0] || null;
+  return unwrap(await supabase.from("profiles").select("*").eq("id", uid).maybeSingle());
 }
-
 export async function getAppwriteCustomerVehicles(uid) {
-  return list(table("vehicles"), [Query.equal("customerId", uid), Query.orderDesc("$createdAt")]);
+  return (unwrap(await supabase.from("vehicles").select("*").eq("customerId", uid).order("createdAt", { ascending: false })) || []).map(withLegacyId);
 }
-
 export async function getAppwriteServiceOrders(uid) {
-  return list(table("orders"), [Query.equal("customerId", uid), Query.orderDesc("$createdAt")]);
+  return (unwrap(await supabase.from("service_orders").select("*").eq("customerId", uid).order("createdAt", { ascending: false })) || []).map(withLegacyId);
 }
-
 export async function getAppwriteServiceHistory(orderId) {
-  return list(table("history"), [Query.equal("orderId", orderId), Query.orderDesc("$createdAt")]);
+  return (unwrap(await supabase.from("service_history").select("*").eq("orderId", orderId).order("createdAt", { ascending: false })) || []).map(withLegacyId);
 }
-
 export async function getStaffMembership(uid) {
-  const result = await callSecureApi("/admin/access", "GET");
-  return { userId: uid, roles: result.roles || [], confirm: true };
+  const rows = unwrap(await supabase.from("staff_roles").select("role").eq("user_id", uid));
+  return rows?.length ? { userId: uid, roles: rows.map(row => row.role), confirm: true } : null;
 }
-
 export async function getAppwriteAdminData() {
-  const result = await callSecureApi("/admin/data", "GET");
-  return {
-    customers: result.customers || [],
-    vehicles: result.vehicles || [],
-    orders: result.orders || [],
-    queue: result.queue || null
-  };
+  const [customers, vehicles, orders, queue] = await Promise.all([
+    supabase.from("profiles").select("*").order("createdAt", { ascending: false }).limit(500),
+    supabase.from("vehicles").select("*").order("createdAt", { ascending: false }).limit(500),
+    supabase.from("service_orders").select("*").order("createdAt", { ascending: false }).limit(500),
+    supabase.from("queue_settings").select("*").eq("id", "current").maybeSingle()
+  ]);
+  const results = [customers, vehicles, orders, queue];
+  for (const result of results) if (result.error) throw result.error;
+  return { customers: customers.data || [], vehicles: (vehicles.data || []).map(withLegacyId), orders: (orders.data || []).map(withLegacyId), queue: queue.data };
 }
-
 export async function createAppwriteVehicleAndOrder({ customer, vehicle, order }) {
-  return callSecureApi("/admin/vehicles", "POST", {
-    customerId: customer.authUid,
-    vehicle,
-    order
-  });
-}
-
-export async function updateAppwriteOrderStatus(order, status) {
-  const result = await callSecureApi("/admin/orders/status", "PATCH", {
-    orderId: order.$id,
-    status
-  });
-  return result.order;
-}
-
-export async function saveAppwriteQueue({ waitingCount, estimatedMinutes = 0, publicMessage = "" }) {
-  return callSecureApi("/admin/queue", "POST", { waitingCount, estimatedMinutes, publicMessage });
-}
-
-export async function createAppwritePhotoHistory(order, staffUid, fileIds) {
-  return tablesDB.createRow({
-    databaseId: config.databaseId,
-    tableId: table("history"),
-    rowId: ID.unique(),
-    data: {
-      orderId: order.$id,
-      vehicleId: order.vehicleId,
-      status: order.status,
-      title: "Fotos adicionadas ao atendimento",
-      details: "A equipe adicionou fotos para acompanhamento do serviço.",
-      photoFileIds: JSON.stringify(fileIds),
-      createdBy: staffUid,
-      createdAt: new Date().toISOString()
-    },
-    permissions: [Permission.read(Role.user(order.customerId)), staffRead()]
-  });
-}
-
-export async function getAppwriteQueue() {
+  const customerId = customer.authUid || customer.id;
+  const insertedVehicle = unwrap(await supabase.from("vehicles").insert({ ...vehicle, customerId }).select().single());
   try {
-    return await tablesDB.getRow({
-      databaseId: config.databaseId,
-      tableId: table("queue"),
-      rowId: "current"
-    });
+    const insertedOrder = unwrap(await supabase.from("service_orders").insert({ ...order, customerId, vehicleId: insertedVehicle.id }).select().single());
+    await supabase.from("service_history").insert({ orderId: insertedOrder.id, vehicleId: insertedVehicle.id, customerId, status: order.status, title: "Veículo recebido", details: order.description || "Ordem de serviço criada.", createdBy: (await account.get()).id });
+    return { vehicle: withLegacyId(insertedVehicle), order: withLegacyId(insertedOrder) };
   } catch (error) {
-    if (error.code === 404) return null;
+    await supabase.from("vehicles").delete().eq("id", insertedVehicle.id);
     throw error;
   }
 }
-
-
+export async function updateAppwriteOrderStatus(order, status) {
+  const updates = { status, updatedAt: new Date().toISOString() };
+  if (status === "received" || status === "washing") updates.startedAt = new Date().toISOString();
+  if (status === "ready" || status === "delivered") updates.completedAt = new Date().toISOString();
+  const updated = unwrap(await supabase.from("service_orders").update(updates).eq("id", order.$id || order.id).select().single());
+  await supabase.from("service_history").insert({ orderId: updated.id, vehicleId: updated.vehicleId, customerId: updated.customerId, status, title: "Status atualizado", details: "Etapa atualizada para " + status, createdBy: (await account.get()).id });
+  return withLegacyId(updated);
+}
+export async function saveAppwriteQueue({ waitingCount, estimatedMinutes = 0, publicMessage = "" }) {
+  const user = await account.get();
+  return unwrap(await supabase.from("queue_settings").upsert({ id: "current", waitingCount, estimatedMinutes, publicMessage, updatedAt: new Date().toISOString(), updatedBy: user?.id }).select().single());
+}
 export async function uploadAppwriteVehiclePhoto(file, customerUid) {
-  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("Selecione uma imagem JPG, PNG ou WebP.");
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error("Cada imagem deve ter no máximo 10 MB.");
-  }
-  return storage.createFile({
-    bucketId: config.storage.vehiclePhotos,
-    fileId: ID.unique(),
-    file,
-    permissions: [
-      Permission.read(Role.user(customerUid)),
-      Permission.read(Role.team(config.staffTeamId)),
-      Permission.delete(Role.team(config.staffTeamId, ["owner"])),
-      Permission.delete(Role.team(config.staffTeamId, ["admin"])),
-      Permission.delete(Role.team(config.staffTeamId, ["manager"]))
-    ]
-  });
+  if (!(file instanceof File) || !["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Selecione uma imagem JPG, PNG ou WebP.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Cada imagem deve ter no máximo 10 MB.");
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = customerUid + "/" + crypto.randomUUID() + "." + ext;
+  const { data, error } = await supabase.storage.from("vehicle_photos").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw error;
+  return { $id: data.path, path: data.path };
 }
-
-export function getAppwriteFileView(fileId) {
-  return storage.getFileView({ bucketId: config.storage.vehiclePhotos, fileId });
+export async function createAppwritePhotoHistory(order, staffUid, fileIds) {
+  const { error } = await supabase.from("service_history").insert({ orderId: order.$id || order.id, vehicleId: order.vehicleId, customerId: order.customerId, status: order.status, title: "Fotos adicionadas ao atendimento", details: "A equipe adicionou fotos para acompanhamento do serviço.", photoFileIds: fileIds, createdBy: staffUid });
+  if (error) throw error;
 }
-
+export async function getAppwriteFileView(fileId) {
+  const { data, error } = await supabase.storage.from("vehicle_photos").createSignedUrl(fileId, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+export async function getAppwriteQueue() {
+  return unwrap(await supabase.from("queue_settings").select("*").eq("id", "current").maybeSingle());
+}
 export function statusLabel(status) {
-  return ({
-    scheduled: "Agendado",
-    received: "Veículo recebido",
-    washing: "Lavagem em andamento",
-    interior: "Higienização interna",
-    polishing: "Polimento",
-    finishing: "Finalização",
-    ready: "Pronto para retirada",
-    delivered: "Entregue",
-    cancelled: "Cancelado"
-  })[status] || "Em acompanhamento";
+  return ({ scheduled:"Agendado", received:"Veículo recebido", washing:"Lavagem em andamento", interior:"Higienização interna", polishing:"Polimento", finishing:"Finalização", ready:"Pronto para retirada", delivered:"Entregue", cancelled:"Cancelado" })[status] || "Em acompanhamento";
 }
-
-export { config as appwriteConfig, client };
-
 export async function getCustomerSupportMessages() {
-  const result = await callSecureApi("/support/messages", "GET");
-  return result.messages || [];
+  return unwrap(await supabase.from("customer_messages").select("*").order("createdAt", { ascending: true })).map(withLegacyId);
 }
 export async function sendCustomerSupportMessage(message) {
-  const result = await callSecureApi("/support/messages", "POST", { message });
-  return result.message;
+  const user = await account.get();
+  const profile = await getAppwriteCustomerProfile(user.id);
+  const row = unwrap(await supabase.from("customer_messages").insert({ conversationId: user.id, customerUid: user.id, customerName: profile.name, customerEmail: profile.email, senderRole: "customer", senderUid: user.id, message }).select().single());
+  return withLegacyId(row);
 }
 export async function getAdminSupportMessages() {
-  const result = await callSecureApi("/admin/messages", "GET");
-  return result.messages || [];
+  return (unwrap(await supabase.from("customer_messages").select("*").order("createdAt", { ascending: false }).limit(1000)) || []).map(withLegacyId);
 }
 export async function sendAdminSupportMessage(conversationId, message) {
-  const result = await callSecureApi("/admin/messages", "POST", { conversationId, message });
-  return result.message;
+  const user = await account.get();
+  const { data: customer, error } = await supabase.from("profiles").select("name,email").eq("id", conversationId).single();
+  if (error) throw error;
+  const row = unwrap(await supabase.from("customer_messages").insert({ conversationId, customerUid: conversationId, customerName: customer.name, customerEmail: customer.email, senderRole: "staff", senderUid: user.id, message, readByStaff: true, readByCustomer: false }).select().single());
+  return withLegacyId(row);
 }
