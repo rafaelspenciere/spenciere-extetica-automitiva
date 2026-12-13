@@ -125,16 +125,16 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (path.startsWith("/admin/")) {
-      const membership = await getStaff(userId);
+      const membership = await getStaff(api, userId);
       if (path === "/admin/access" && method === "GET") {
         return res.json({ ok: true, roles: membership.roles, userId });
       }
       if (path === "/admin/data" && method === "GET") {
         const [customerRows, vehicleRows, orderRows, queueRows] = await Promise.all([
-          listRows(tableIds.customers, [{ method: "orderDesc", attribute: "$createdAt" }, { method: "limit", values: [100] }]),
-          listRows(tableIds.vehicles, [{ method: "orderDesc", attribute: "$createdAt" }, { method: "limit", values: [100] }]),
-          listRows(tableIds.orders, [{ method: "orderDesc", attribute: "$createdAt" }, { method: "limit", values: [100] }]),
-          listRows(tableIds.queue, [{ method: "limit", values: [1] }])
+          listRows(api, tableIds.customers, [{ method: "orderDesc", attribute: "$createdAt" }, { method: "limit", values: [100] }]),
+          listRows(api, tableIds.vehicles, [{ method: "orderDesc", attribute: "$createdAt" }, { method: "limit", values: [100] }]),
+          listRows(api, tableIds.orders, [{ method: "orderDesc", attribute: "$createdAt" }, { method: "limit", values: [100] }]),
+          listRows(api, tableIds.queue, [{ method: "limit", values: [1] }])
         ]);
         return res.json({
           ok: true, customers: customerRows.rows || [], vehicles: vehicleRows.rows || [],
@@ -146,7 +146,7 @@ export default async ({ req, res, log, error }) => {
         requireRole(membership, ["owner", "admin", "manager"]);
         const customerId = String(body.customerId || "");
         if (!customerId) return res.json({ ok: false, message: "Selecione um cliente." }, 400);
-        const customerResult = await listRows(tableIds.customers, [
+        const customerResult = await listRows(api, tableIds.customers, [
           { method: "equal", attribute: "authUid", values: [customerId] },
           { method: "limit", values: [1] }
         ]);
