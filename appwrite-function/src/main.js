@@ -243,7 +243,7 @@ export default async ({ req, res, log, error }) => {
           interior: "Higienização interna", polishing: "Polimento", finishing: "Finalização",
           ready: "Pronto para retirada", delivered: "Veículo entregue", cancelled: "Atendimento cancelado"
         };
-        await createRow(tableIds.history, {
+        await createRow(api, tableIds.history, {
           orderId, vehicleId: order.vehicleId, status, title: titles[status],
           details: "Etapa atualizada pela equipe.", photoFileIds: "[]", createdBy: userId, createdAt: now
         }, [uidPermission("read", order.customerId), teamPermission("read")]);
