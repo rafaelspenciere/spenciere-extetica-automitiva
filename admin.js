@@ -246,11 +246,14 @@ form.addEventListener("submit", async (event) => {
         serviceName: String(data.get("serviceName") || "").trim(),
         status,
         description: String(data.get("notes") || "").trim(),
-        queuePosition: Math.max(0, Number(data.get("queueAhead") || 0))
+        queuePosition: Math.max(0, Number(data.get("queueAhead") || 0)),
+        scheduledAt: data.get("entryDate") ? new Date(String(data.get("entryDate")) + "T12:00:00").toISOString() : ""
       }
     });
 
     const photos = data.getAll("photos").filter((file) => file instanceof File && file.size > 0);
+    if (photos.length > 6) throw new Error("Envie no máximo 6 fotos por cadastro.");
+    if (photos.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024)) throw new Error("Cada foto deve ser JPG, PNG ou WebP e ter até 10 MB.");
     let warning = "";
     if (photos.length) {
       try {
@@ -342,3 +345,5 @@ $("#supportReplyForm").addEventListener("submit",async e=>{e.preventDefault();if
 try{await sendAdminSupportMessage(activeConversation,message);input.value="";$("#supportReplyFeedback").textContent="Resposta enviada.";await loadSupport();}
 catch(err){$("#supportReplyFeedback").textContent=err.message||"Não foi possível responder.";}
 finally{btn.disabled=false;}});
+
+window.setInterval(() => { if (!document.hidden && currentUser) loadSupport().catch(() => {}); }, 15000);
