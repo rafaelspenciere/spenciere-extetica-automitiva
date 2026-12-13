@@ -146,10 +146,19 @@ async function showCustomerArea(user) {
       const updated = vehicle.updatedAt && vehicle.updatedAt.toDate
         ? vehicle.updatedAt.toDate().toLocaleDateString("pt-BR")
         : "Atualização recente";
+      const stages = ["received", "washing", "interior", "polishing", "finishing", "ready", "delivered"];
+      const stageIndex = Math.max(0, stages.indexOf(vehicle.status));
+      const progress = Math.round(((stageIndex + 1) / stages.length) * 100);
+      const photos = Array.isArray(vehicle.photos) ? vehicle.photos : [];
+      const photoLinks = photos.length
+        ? '<div class="vehicle-photos">' + photos.map((url, index) => '<a href="' + safeText(url) + '" target="_blank" rel="noopener">Ver foto ' + (index + 1) + ' ↗</a>').join("") + '</div>'
+        : "";
       return '<article class="vehicle-card"><div class="vehicle-card-top"><span>VEÍCULO EM SERVIÇO</span><small>' +
         safeText(updated) + '</small></div><h3>' + safeText(title) + '</h3>' +
         '<div class="vehicle-private-data">' + safeText(vehicle.plate || "Placa não informada") + '</div>' +
-        '<div class="vehicle-status"><i></i>' + safeText(statusLabel(vehicle.status)) + '</div>' + '<div class="vehicle-queue-position">' + (Number.isInteger(vehicle.queueAhead) ? ('Posição estimada: ' + (vehicle.queueAhead + 1) + ' · ' + vehicle.queueAhead + ' veículo(s) à frente') : 'Posição na fila ainda não informada') + '</div>' +
+        '<div class="vehicle-status"><i></i>' + safeText(statusLabel(vehicle.status)) + '</div>' +
+        '<div class="vehicle-progress"><span style="width:' + progress + '%"></span></div>' + photoLinks +
+        '<div class="vehicle-queue-position">' + (Number.isInteger(vehicle.queueAhead) ? ('Posição estimada: ' + (vehicle.queueAhead + 1) + ' · ' + vehicle.queueAhead + ' veículo(s) à frente') : 'Posição na fila ainda não informada') + '</div>' +
         '<p>' + safeText(vehicle.currentStep || "A equipe atualizará esta etapa durante o serviço.") + '</p></article>';
     }).join("");
   } catch (error) {
