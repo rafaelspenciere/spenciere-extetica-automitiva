@@ -2,20 +2,38 @@ import { Client } from "https://sdk.appwrite.io/web/30.1.0/client.js";
 import { Account } from "https://sdk.appwrite.io/web/30.1.0/account.js";
 import { TablesDB } from "https://sdk.appwrite.io/web/30.1.0/tables-db.js";
 import { Storage } from "https://sdk.appwrite.io/web/30.1.0/storage.js";
-import { Teams } from "https://sdk.appwrite.io/web/30.1.0/teams.js";
-import { ID, Permission, Role, Query } from "https://sdk.appwrite.io/web/30.1.0/index.js";
+
+import { ID, Permission, Role, Query, Functions } from "https://sdk.appwrite.io/web/30.1.0/index.js";
 import { appwriteConfig as config } from "./appwrite-config.js";
 
 const client = new Client().setEndpoint(config.endpoint).setProject(config.projectId);
 export const account = new Account(client);
 export const tablesDB = new TablesDB(client);
 export const storage = new Storage(client);
-export const teams = new Teams(client);
+export const functions = new Functions(client);
 export const appwriteReady = Boolean(config.endpoint && config.projectId && config.databaseId);
 
 const table = (key) => config.tables[key];
 const ownerRead = (uid) => [Permission.read(Role.user(uid))];
 const staffRead = () => Permission.read(Role.team(config.staffTeamId));
+
+async function callSecureApi(path, method = "GET", data = {}) {
+  const execution = await functions.createExecution({
+    functionId: config.functionId,
+    body: JSON.stringify(data),
+    path,
+    method,
+    async: false,
+    headers: { "Content-Type": "application/json" }
+  });
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch { throw new Error("A API do Appwrite retornou uma resposta inválida."); }
+  if (execution.responseStatusCode >= 400 || result.ok === false) {
+    throw new Error(result.message || "A operação não foi autorizada pelo Appwrite.");
+  }
+  return result;
+}
 const list = async (tableId, queries = []) => {
   const result = await tablesDB.listRows({
     databaseId: config.databaseId,
@@ -48,10 +66,7 @@ export async function registerAppwriteCustomer({ name, email, password, phone = 
         phone: phone.trim(),
         createdAt: new Date().toISOString()
       },
-      permissions: [
-        Permission.read(Role.user(user.$id)),
-        Permission.update(Role.user(user.$id))
-      ]
+      permissions: [Permission.read(Role.user(user.$id))]
     });
   } catch (error) {
     // A conta continua válida; o perfil será reparado no próximo login.
@@ -61,25 +76,8 @@ export async function registerAppwriteCustomer({ name, email, password, phone = 
 }
 
 export async function ensureAppwriteCustomerProfile(user) {
-  const rows = await list(table("customers"), [Query.equal("authUid", user.$id)]);
-  if (rows.length) return rows[0];
-  const profile = await tablesDB.createRow({
-    databaseId: config.databaseId,
-    tableId: table("customers"),
-    rowId: ID.unique(),
-    data: {
-      authUid: user.$id,
-      name: user.name || user.email?.split("@")[0] || "Cliente",
-      email: (user.email || "").toLowerCase(),
-      phone: "",
-      createdAt: new Date().toISOString()
-    },
-    permissions: [
-      Permission.read(Role.user(user.$id)),
-      Permission.update(Role.user(user.$id))
-    ]
-  });
-  return profile;
+  const result = await callSecureApi("/profile", "POST", { name: user.name || "" });
+  return result.profile || null;
 }
 
 export async function loginAppwriteCustomer({ email, password }) {
@@ -118,13 +116,38 @@ export async function getAppwriteServiceHistory(orderId) {
 }
 
 export async function getStaffMembership(uid) {
-  const result = await teams.listMemberships({
-    teamId: config.staffTeamId,
-    queries: [Query.equal("userId", uid), Query.limit(10)]
+  const result = await callSecureApi("/admin/access", "GET");
+  return { userId: uid, roles: result.roles || [], confirm: true };
+}
+
+export async function getAppwriteAdminData() {
+  const result = await callSecureApi("/admin/data", "GET");
+  return {
+    customers: result.customers || [],
+    vehicles: result.vehicles || [],
+    orders: result.orders || [],
+    queue: result.queue || null
+  };
+}
+
+export async function createAppwriteVehicleAndOrder({ customer, vehicle, order }) {
+  return callSecureApi("/admin/vehicles", "POST", {
+    customerId: customer.authUid,
+    vehicle,
+    order
   });
-  return (result.memberships || []).find((membership) =>
-    membership.userId === uid && membership.confirm === true
-  ) || null;
+}
+
+export async function updateAppwriteOrderStatus(order, status) {
+  const result = await callSecureApi("/admin/orders/status", "PATCH", {
+    orderId: order.$id,
+    status
+  });
+  return result.order;
+}
+
+export async function saveAppwriteQueue({ waitingCount, estimatedMinutes = 0, publicMessage = "" }) {
+  return callSecureApi("/admin/queue", "POST", { waitingCount, estimatedMinutes, publicMessage });
 }
 
 export async function createAppwritePhotoHistory(order, staffUid, fileIds) {
@@ -144,124 +167,6 @@ export async function createAppwritePhotoHistory(order, staffUid, fileIds) {
     },
     permissions: [Permission.read(Role.user(order.customerId)), staffRead()]
   });
-}
-
-export async function getAppwriteAdminData() {
-  const [customers, vehicles, orders, queueRows] = await Promise.all([
-    list(table("customers"), [Query.orderDesc("$createdAt")]),
-    list(table("vehicles"), [Query.orderDesc("$createdAt")]),
-    list(table("orders"), [Query.orderDesc("$createdAt")]),
-    list(table("queue"), [Query.limit(1)])
-  ]);
-  return { customers, vehicles, orders, queue: queueRows[0] || null };
-}
-
-export async function createAppwriteVehicleAndOrder({ customer, vehicle, order, staffUid }) {
-  const vehicleRow = await tablesDB.createRow({
-    databaseId: config.databaseId,
-    tableId: table("vehicles"),
-    rowId: ID.unique(),
-    data: {
-      customerId: customer.authUid,
-      make: vehicle.make,
-      model: vehicle.model,
-      year: vehicle.year || null,
-      plate: vehicle.plate,
-      color: vehicle.color,
-      notes: vehicle.notes,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    },
-    permissions: [
-      ...ownerRead(customer.authUid),
-      staffRead(),
-      Permission.update(Role.team(config.staffTeamId, ["employee"])),
-      Permission.update(Role.team(config.staffTeamId, ["manager"])),
-      Permission.update(Role.team(config.staffTeamId, ["admin"])),
-      Permission.update(Role.team(config.staffTeamId, ["owner"])),
-      Permission.delete(Role.team(config.staffTeamId, ["admin"])),
-      Permission.delete(Role.team(config.staffTeamId, ["owner"]))
-    ]
-  });
-
-  const orderRow = await tablesDB.createRow({
-    databaseId: config.databaseId,
-    tableId: table("orders"),
-    rowId: ID.unique(),
-    data: {
-      customerId: customer.authUid,
-      vehicleId: vehicleRow.$id,
-      serviceName: order.serviceName,
-      status: order.status,
-      description: order.description || "",
-      queuePosition: Number(order.queuePosition || 0),
-      estimatedMinutes: Number(order.estimatedMinutes || 0),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    },
-    permissions: [
-      ...ownerRead(customer.authUid),
-      staffRead(),
-      Permission.update(Role.team(config.staffTeamId, ["employee"])),
-      Permission.update(Role.team(config.staffTeamId, ["manager"])),
-      Permission.update(Role.team(config.staffTeamId, ["admin"])),
-      Permission.update(Role.team(config.staffTeamId, ["owner"])),
-      Permission.delete(Role.team(config.staffTeamId, ["admin"])),
-      Permission.delete(Role.team(config.staffTeamId, ["owner"]))
-    ]
-  });
-
-  await tablesDB.createRow({
-    databaseId: config.databaseId,
-    tableId: table("history"),
-    rowId: ID.unique(),
-    data: {
-      orderId: orderRow.$id,
-      vehicleId: vehicleRow.$id,
-      status: order.status,
-      title: "Veículo recebido",
-      details: order.description || "Atendimento cadastrado pela equipe.",
-      photoFileIds: [],
-      createdBy: staffUid,
-      createdAt: new Date().toISOString()
-    },
-    permissions: [...ownerRead(customer.authUid), staffRead()]
-  });
-
-  return { vehicle: vehicleRow, order: orderRow };
-}
-
-export async function updateAppwriteOrderStatus(order, status, staffUid) {
-  const now = new Date().toISOString();
-  const data = { status, updatedAt: now };
-  if (status === "washing" && !order.startedAt) data.startedAt = now;
-  if (status === "ready" || status === "delivered") data.completedAt = now;
-  const updated = await tablesDB.updateRow({
-    databaseId: config.databaseId,
-    tableId: table("orders"),
-    rowId: order.$id,
-    data
-  });
-  await tablesDB.createRow({
-    databaseId: config.databaseId,
-    tableId: table("history"),
-    rowId: ID.unique(),
-    data: {
-      orderId: order.$id,
-      vehicleId: order.vehicleId,
-      status,
-      title: statusLabel(status),
-      details: "Etapa atualizada pela equipe.",
-      photoFileIds: [],
-      createdBy: staffUid,
-      createdAt: now
-    },
-    permissions: [
-      Permission.read(Role.user(order.customerId)),
-      staffRead()
-    ]
-  });
-  return updated;
 }
 
 export async function getAppwriteQueue() {
