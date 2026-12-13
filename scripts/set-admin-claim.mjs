@@ -7,7 +7,11 @@ if (!email) {
   process.exit(1);
 }
 
-initializeApp({ credential: applicationDefault() });
+initializeApp({
+  credential: applicationDefault(),
+  projectId: "spenciere-estetica-automotiva"
+});
+
 const auth = getAuth();
 const user = await auth.getUserByEmail(email);
 await auth.setCustomUserClaims(user.uid, {
