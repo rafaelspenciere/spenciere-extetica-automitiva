@@ -47,3 +47,12 @@ A conta só terá acesso ao painel depois de receber a custom claim `admin: true
 6. Saia e entre novamente no site. Acesse `admin.html`.
 
 A chave de conta de serviço dá acesso privilegiado ao projeto. Proteja-a e não a compartilhe.
+
+## Publicar no GitHub Pages
+1. Abra o repositório no GitHub.
+2. Entre em **Settings > Pages**.
+3. Em **Build and deployment**, selecione **GitHub Actions** como Source.
+4. O workflow `.github/workflows/pages.yml` publicará o site a cada atualização da branch `main`.
+5. Acompanhe o resultado na aba **Actions**. O endereço aparecerá em **Settings > Pages** quando a primeira publicação terminar.
+
+Antes de divulgar o portal, configure o Firebase e publique as regras de segurança. A página institucional pode ser visualizada sem Firebase, mas login, cadastro, painel e acompanhamento exigem essa configuração.
