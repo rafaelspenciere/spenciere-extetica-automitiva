@@ -9,7 +9,8 @@ export const appwriteConfig = {
     vehicles: "vehicles",
     orders: "service_orders",
     history: "service_history",
-    queue: "queue_settings"
+    queue: "queue_settings",
+    messages: "customer_messages"
   },
   storage: { vehiclePhotos: "vehicle_photos" },
   staffTeamId: "spenciere_staff",
