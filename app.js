@@ -157,17 +157,7 @@ async function showCustomerArea(user) {
 }
 
 document.querySelectorAll("[data-open-auth]").forEach((button) => {
-  button.addEventListener("click", async () => {
-    $("#mainNav").classList.remove("open");
-    $("#menuToggle").setAttribute("aria-expanded", "false");
-    openAuth("login");
-    try {
-      const user = await account.get();
-      await showCustomerArea(user);
-    } catch {
-      currentUser = null;
-    }
-  });
+  button.addEventListener("click", () => { window.location.href = "cliente.html"; });
 });
 
 $("#closeAuth").addEventListener("click", closeAuth);
