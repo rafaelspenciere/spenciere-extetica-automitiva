@@ -1,11 +1,11 @@
 // Configuração pública do Firebase para a aplicação web.
-// Preencha com os dados do seu projeto em Firebase Console > Configurações do projeto > Seus apps.
-// Esses valores identificam o projeto, mas NÃO substituem as regras de segurança.
+// Estes valores são identificadores do app; a segurança depende também das regras
+// do Firestore e do Storage e das permissões configuradas no Firebase Console.
 export const firebaseConfig = {
-  apiKey: "COLOQUE_SUA_API_KEY",
-  authDomain: "SEU_PROJETO.firebaseapp.com",
-  projectId: "SEU_PROJECT_ID",
-  storageBucket: "SEU_PROJETO.firebasestorage.app",
-  messagingSenderId: "SEU_MESSAGING_SENDER_ID",
-  appId: "SEU_APP_ID"
+  apiKey: "AIzaSyComLY2wv_QcRGppe1Ek-nABpXynPggRQc",
+  authDomain: "spenciere-estetica-automotiva.firebaseapp.com",
+  projectId: "spenciere-estetica-automotiva",
+  storageBucket: "spenciere-estetica-automotiva.firebasestorage.app",
+  messagingSenderId: "840596241550",
+  appId: "1:840596241550:web:28601430efdb61cc8fdddf"
 };
