@@ -1,7 +1,7 @@
 import {
   account, appwriteReady, registerAppwriteCustomer, loginAppwriteCustomer,
   logoutAppwriteCustomer, ensureAppwriteCustomerProfile,
-  getAppwriteCustomerVehicles, getAppwriteServiceOrders,
+  getAppwriteCustomerVehicles, getAppwriteServiceOrders, getAppwriteQueue,
   getAppwriteServiceHistory, statusLabel
 } from "./appwrite-client.js";
 
@@ -252,3 +252,27 @@ const observer = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.12 });
 document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
+
+
+async function loadPublicQueue() {
+  const element = $("#publicQueueStatus");
+  if (!element) return;
+  try {
+    const queue = await getAppwriteQueue();
+    if (!queue) {
+      element.textContent = "Fila de atendimento: informações serão atualizadas pela equipe.";
+      return;
+    }
+    const count = Number(queue.waitingCount || 0);
+    const estimate = Number(queue.estimatedMinutes || 0);
+    const message = String(queue.publicMessage || "").trim();
+    element.textContent = message || (count === 0
+      ? "Fila tranquila no momento."
+      : count + (count === 1 ? " veículo aguardando atendimento" : " veículos aguardando atendimento") +
+        (estimate > 0 ? " · previsão aproximada de " + estimate + " min" : ""));
+  } catch (error) {
+    console.info("Fila pública indisponível no momento.", error);
+    element.textContent = "Consulte a equipe para informações sobre a fila.";
+  }
+}
+loadPublicQueue();
