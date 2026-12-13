@@ -40,7 +40,7 @@ service cloud.firestore {
         && data.entryDate is string
         && data.notes is string
         && data.photos is list
-        && data.photos.size() <= 10
+        && data.photos.size() < 11
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -53,7 +53,7 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() >= 2
-        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.displayName.size() < 101
         && request.resource.data.createdAt is string;
 
       allow read: if isOwner(uid) || isAdmin();
@@ -88,10 +88,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['waitingCount', 'updatedAt', 'publicMessage'])
         && request.resource.data.waitingCount is int
         && request.resource.data.waitingCount >= 0
-        && request.resource.data.waitingCount <= 500
+        && request.resource.data.waitingCount < 501
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.publicMessage is string
-        && request.resource.data.publicMessage.size() <= 180;
+        && request.resource.data.publicMessage.size() < 181;
       allow delete: if isAdmin();
     }
 
