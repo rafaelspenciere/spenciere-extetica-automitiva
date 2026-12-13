@@ -1,69 +1,72 @@
 # Spenciere Estética Automotiva
 
-Site institucional premium e portal privado de acompanhamento de serviços automotivos.
+Site institucional e portal privado de acompanhamento dos serviços da Spenciere.
 
-## Arquivos
-- `index.html`, `styles.css`, `portal.css`: interface pública e responsiva.
-- `app.js`: autenticação e consulta privada dos veículos do cliente.
-- `firebase-config.js`: configuração pública do app Firebase.
-- `firestore.rules` e `storage.rules`: regras iniciais de privacidade.
-- `favicon.svg`: símbolo da marca.
+## Publicação
+- Site: https://rafaelspenciere.github.io/spenciere-extetica-automitiva/
+- Painel da equipe: https://rafaelspenciere.github.io/spenciere-extetica-automitiva/admin.html
+- Recuperação de senha: https://rafaelspenciere.github.io/spenciere-extetica-automitiva/reset-password.html
+- O GitHub Pages publica automaticamente as alterações da branch `main`.
 
-## Rodar localmente
+## Backend escolhido: Appwrite
+O backend definitivo do site será o **Appwrite**, substituindo o Firebase no funcionamento do portal.
+
+Projeto Appwrite:
+- Project ID: `6b1e0138000b9ce113fd`
+- Database ID: `spenciere_main`
+- Equipe de acesso: `spenciere_staff`
+- Bucket privado de fotos: `vehicle_photos`
+- Região do projeto: NYC
+- Plano atual: gratuito.
+
+### Estrutura do banco
+- `customer_profiles`: dados básicos dos clientes vinculados ao Appwrite Auth.
+- `vehicles`: veículos cadastrados.
+- `service_orders`: serviços, status, fila e previsão.
+- `service_history`: histórico de etapas, observações e fotos.
+- `staff_profiles`: cadastro informativo da equipe.
+- `queue_settings`: quantidade agregada da fila e mensagem pública.
+
+Todas as tabelas estão com Row Security ativado. As permissões de tabela foram configuradas para limitar criação e atualização à equipe autorizada; o perfil do cliente é criado pelo próprio usuário autenticado e fica acessível a ele e à equipe. O bucket de fotos é privado, aceita JPG/JPEG/PNG/WebP até 10 MB, com criptografia, antivírus e remoção de metadados.
+
+### Autenticação e permissões
+- O cadastro e o login do portal usam Appwrite Auth.
+- Cada cliente recebe permissões de leitura e atualização apenas no próprio perfil.
+- Veículos, ordens e histórico recebem permissões por cliente e equipe.
+- O painel administrativo verifica a participação na equipe Appwrite `spenciere_staff`; não usa um campo de cargo que o próprio usuário possa editar.
+- Cargos previstos: `admin`, `manager` e `employee`. Administradores e gerentes cadastram veículos e atualizam a fila; funcionários podem atualizar etapas de serviço.
+- Nenhuma chave administrativa ou API key é enviada ao navegador.
+
+### Ativação do primeiro administrador
+O projeto Appwrite já tem as tabelas, o bucket e a equipe configurados. A equipe ainda precisa receber o primeiro usuário autenticado do portal:
+1. Abra o site publicado.
+2. Entre em **Área do cliente > Criar conta** e crie uma conta no novo Appwrite. Use o e-mail que deverá administrar o site e defina uma senha nova; a senha antiga do Firebase não é migrada automaticamente.
+3. Depois do cadastro, informe que a conta Appwrite foi criada. O usuário será adicionado à equipe com o cargo administrativo e o painel poderá ser testado.
+4. Saia e entre novamente antes de abrir o painel administrativo.
+
+Não envie sua senha por mensagem. O cadastro Appwrite é separado do cadastro Firebase antigo.
+
+### Recuperação de senha
+O site usa o fluxo de recuperação do Appwrite e a página `reset-password.html`. O envio do e-mail depende das configurações de entrega de e-mail do projeto Appwrite. Antes de divulgar o portal, faça um teste real de recuperação e configure um provedor SMTP/domínio caso o Appwrite não esteja enviando mensagens.
+
+## Firebase antigo — preservado como contingência
+O Firebase `spenciere-estetica-automotiva` foi mantido intacto como backend anterior/contingência. As regras de segurança do Firestore foram publicadas. O site novo não deve mais usar Firebase para cadastro, login ou dados operacionais. Não exclua o projeto Firebase nem os usuários antigos até que a migração seja verificada e o proprietário confirme que não precisa mais dos dados.
+
+Usuários e senhas do Firebase não são copiados automaticamente para o Appwrite. Cada cliente precisará criar uma conta no Appwrite ou passar por um processo de migração autenticada antes de usar o novo portal.
+
+## Desenvolvimento local
 1. Abra o repositório no VS Code.
-2. Instale a extensão **Live Server**.
+2. Instale a extensão Live Server.
 3. Clique com o botão direito em `index.html` e escolha **Open with Live Server**.
+4. A plataforma `localhost` já está cadastrada no Appwrite.
 
-## Firebase configurado
-- Autenticação por e-mail e senha.
-- Firestore em `southamerica-east1`.
-- Cadastros públicos recebem somente o papel `customer`.
-- O painel exige a custom claim `admin: true`; um usuário não pode promover a si mesmo pelo navegador.
+## Testes e pendências de validação
+- O GitHub Actions valida sintaxe e mantém os testes automatizados das regras antigas do Firestore.
+- É necessário testar cadastro, login, recuperação de senha, isolamento entre dois clientes, upload de fotos, painel da equipe e atualizações de status com contas reais do Appwrite.
+- O primeiro membro administrativo ainda precisa ser vinculado à equipe.
+- O fluxo de e-mail precisa de teste real.
+- O projeto está hospedado no GitHub Pages; não coloque chaves secretas no repositório.
+- A região NYC pode adicionar latência para usuários no Brasil. Avalie isso com testes de uso antes de crescer a operação.
 
-## Modelo de dados
-- `users/{uid}`: nome, e-mail e perfil básico.
-- `vehicles/{vehicleId}`: `ownerUid`, marca, modelo, placa, serviço, status, etapa e atualização.
-- `public_queue/current`: somente quantidade agregada de veículos aguardando e mensagem pública; nunca armazene placa, nome, CPF ou telefone nesse documento.
-
-As regras do Firestore impedem que clientes consultem veículos de outras pessoas. A fila pública deve usar apenas dados agregados e não identificáveis.
-
-## Conceder acesso administrativo com segurança
-A conta do proprietário já foi criada pelo site. Para liberar o painel, é necessário executar o script abaixo em um computador confiável, usando uma conta Google que tenha permissão administrativa no projeto Firebase. O método recomendado usa credenciais temporárias do Google Cloud CLI, sem criar nem compartilhar uma chave JSON de conta de serviço.
-
-1. Instale o **Google Cloud CLI** e o **Node.js** no computador.
-2. Abra o PowerShell na pasta do projeto.
-3. Execute `gcloud auth login` e entre com a conta Google que é proprietária ou administradora do projeto Firebase.
-4. Execute `gcloud config set project spenciere-estetica-automotiva`.
-5. Execute `gcloud auth application-default login` e conclua a autorização no navegador.
-6. Execute `npm install firebase-admin` na pasta do projeto.
-7. No PowerShell, defina o e-mail da conta já cadastrada: `$env:ADMIN_EMAIL="SEU_EMAIL_DE_LOGIN"`.
-8. Execute `node scripts/set-admin-claim.mjs`.
-9. Se o Google informar falta de permissão, a conta precisa receber a função IAM **Firebase Authentication Admin** no projeto. Não conceda permissões amplas desnecessárias.
-10. Saia da conta no site e entre novamente; depois acesse `admin.html`.
-
-O script usa o Firebase Admin SDK e define apenas a claim `admin: true` para o e-mail informado. Nunca coloque credenciais administrativas no código do site, no GitHub ou em mensagens.
-
-## Limitações conhecidas do plano atual
-- O projeto está no plano Firebase Spark.
-- O Cloud Storage for Firebase exige o plano Blaze para provisionar e acessar buckets. Como não foi autorizada a ativação de cobrança, o envio de fotos pelo painel permanece indisponível. O cadastro do veículo deve continuar funcionando sem foto.
-- O Firestore tem cotas gratuitas diárias; ao excedê-las, o serviço pode ser limitado até a renovação da cota.
-- O formulário de contato comercial e o rastreamento público por código ainda não estão implementados; o acompanhamento disponível é pela área autenticada do cliente.
-
-## Appwrite (backend novo em homologação)
-- Projeto Appwrite: `6b1e0138000b9ce113fd`, região NYC, plano gratuito.
-- Banco `spenciere_main`: clientes, equipe, veículos, ordens de serviço, histórico e fila.
-- Bucket privado `vehicle_photos`: JPG/JPEG/PNG/WebP, até 10 MB, criptografia e remoção de metadados.
-- Plataformas web autorizadas: `rafaelspenciere.github.io` e `localhost`.
-- `appwrite-config.js` contém somente identificadores públicos; `appwrite-client.js` contém a camada inicial de Auth, perfil do cliente, consultas próprias e upload privado.
-- O site publicado continua usando Firebase enquanto a integração Appwrite é validada. Não apagar o Firebase nem migrar usuários antes de testar cadastro, login, permissões e recuperação de conta.
-- Nenhuma chave de API é usada no navegador. Operações administrativas e permissões da equipe precisam de validação confiável no servidor.
-- Antes de habilitar o Appwrite no site, configurar e testar as permissões de leitura/escrita por usuário nas tabelas e testar o bucket com contas distintas.
-
-## Publicar no GitHub Pages
-1. Abra o repositório no GitHub.
-2. Entre em **Settings > Pages**.
-3. Em **Build and deployment**, selecione **GitHub Actions** como Source.
-4. O workflow `.github/workflows/pages.yml` publica o site a cada atualização da branch `main`.
-5. Acompanhe o resultado na aba **Actions**.
-
-A página institucional pode ser visualizada sem login. Cadastro, acompanhamento privado e painel administrativo dependem da configuração correta do Firebase e das regras de segurança.
+## Segurança operacional
+Nenhum sistema é "sem risco". A configuração atual aplica permissões de tabela e de linha, separa clientes da equipe e mantém o Firebase anterior preservado. Só considere a migração concluída depois dos testes com contas diferentes e da confirmação do primeiro administrador.
