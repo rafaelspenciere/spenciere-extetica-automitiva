@@ -7,7 +7,8 @@ const tableIds = {
   vehicles: "vehicles",
   orders: "service_orders",
   history: "service_history",
-  queue: "queue_settings"
+  queue: "queue_settings",
+  messages: "customer_messages"
 };
 
 function permission(action, role) { return `${action}("${role}")`; }
@@ -124,8 +125,47 @@ export default async ({ req, res, log, error }) => {
       return res.json({ ok: true, profile, repaired: true });
     }
 
+
+    if (path === "/support/messages" && method === "GET") {
+      const result = await listRows(api, tableIds.messages, [
+        { method: "equal", attribute: "customerUid", values: [userId] },
+        { method: "orderAsc", attribute: "createdAt" },
+        { method: "limit", values: [100] }
+      ]);
+      return res.json({ ok: true, messages: result.rows || [] });
+    }
+    if (path === "/support/messages" && method === "POST") {
+      const message = String(body.message || "").trim().slice(0, 4000);
+      if (!message) return res.json({ ok: false, message: "Digite uma mensagem." }, 400);
+      const row = await createRow(api, tableIds.messages, {
+        conversationId: userId, customerUid: userId,
+        customerName: String(user.name || "Cliente").slice(0, 120),
+        customerEmail: String(user.email || "").toLowerCase(),
+        senderRole: "customer", senderUid: userId, message,
+        createdAt: now, readByStaff: false, readByCustomer: true
+      }, [uidPermission("read", userId), uidPermission("update", userId), teamPermission("read"), teamPermission("update", "admin"), teamPermission("update", "owner"), teamPermission("update", "manager"), teamPermission("update", "employee")]);
+      return res.json({ ok: true, message: row });
+    }
+
     if (path.startsWith("/admin/")) {
       const membership = await getStaff(api, userId);
+
+      if (path === "/admin/messages" && method === "GET") {
+        const result = await listRows(api, tableIds.messages, [{ method: "orderDesc", attribute: "createdAt" }, { method: "limit", values: [500] }]);
+        return res.json({ ok: true, messages: result.rows || [] });
+      }
+      if (path === "/admin/messages" && method === "POST") {
+        requireRole(membership, ["owner", "admin", "manager", "employee"]);
+        const conversationId = String(body.conversationId || "");
+        const message = String(body.message || "").trim().slice(0, 4000);
+        if (!conversationId || !message) return res.json({ ok: false, message: "Conversa ou mensagem inválida." }, 400);
+        const customerRows = await listRows(api, tableIds.messages, [{ method: "equal", attribute: "conversationId", values: [conversationId] }, { method: "limit", values: [1] }]);
+        const customer = customerRows.rows?.[0];
+        if (!customer) return res.json({ ok: false, message: "Conversa não encontrada." }, 404);
+        const row = await createRow(api, tableIds.messages, { conversationId, customerUid: customer.customerUid, customerName: customer.customerName, customerEmail: customer.customerEmail, senderRole: "staff", senderUid: userId, message, createdAt: now, readByStaff: true, readByCustomer: false }, [uidPermission("read", customer.customerUid), uidPermission("update", customer.customerUid), teamPermission("read"), teamPermission("update", "admin"), teamPermission("update", "owner"), teamPermission("update", "manager"), teamPermission("update", "employee")]);
+        return res.json({ ok: true, message: row });
+      }
+
       if (path === "/admin/access" && method === "GET") {
         return res.json({ ok: true, roles: membership.roles, userId });
       }
@@ -153,7 +193,7 @@ export default async ({ req, res, log, error }) => {
         if (!customerResult.rows?.[0]) return res.json({ ok: false, message: "Cliente não encontrado." }, 404);
         const vehicleData = body.vehicle || {};
         const orderData = body.order || {};
-        const vehicle = await createRow(tableIds.vehicles, {
+        const vehicle = await createRow(api, tableIds.vehicles, {
           customerId,
           make: String(vehicleData.make || "").trim().slice(0, 80),
           model: String(vehicleData.model || "").trim().slice(0, 100),
@@ -167,7 +207,7 @@ export default async ({ req, res, log, error }) => {
           ...["employee", "manager", "admin", "owner"].map(role => teamPermission("update", role)),
           teamPermission("delete", "admin"), teamPermission("delete", "owner")
         ]);
-        const order = await createRow(tableIds.orders, {
+        const order = await createRow(api, tableIds.orders, {
           customerId, vehicleId: vehicle.$id,
           serviceName: String(orderData.serviceName || "Serviço automotivo").trim().slice(0, 120),
           status: String(orderData.status || "received"),
@@ -180,7 +220,7 @@ export default async ({ req, res, log, error }) => {
           ...["employee", "manager", "admin", "owner"].map(role => teamPermission("update", role)),
           teamPermission("delete", "admin"), teamPermission("delete", "owner")
         ]);
-        await createRow(tableIds.history, {
+        await createRow(api, tableIds.history, {
           orderId: order.$id, vehicleId: vehicle.$id, status: order.status,
           title: "Veículo recebido", details: String(orderData.description || "Atendimento cadastrado pela equipe."),
           photoFileIds: "[]", createdBy: userId, createdAt: now
@@ -219,8 +259,8 @@ export default async ({ req, res, log, error }) => {
         };
         let row;
         try {
-          await getRow(tableIds.queue, "current");
-          row = await updateRow(tableIds.queue, "current", data);
+          await getRow(api, tableIds.queue, "current");
+          row = await updateRow(api, tableIds.queue, "current", data);
         } catch (err) {
           if (err.status !== 404) throw err;
           row = await api(`/tablesdb/${databaseId}/tables/${tableIds.queue}/rows`, "POST", {
