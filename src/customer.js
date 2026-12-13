@@ -8,6 +8,9 @@ const submit = $("#authSubmit");
 const dashboard = $("#customerDashboard");
 let mode = "login";
 let currentUser = null;
+let confirmationEmail = "";
+let resendTimer = 0;
+let resendInterval = null;
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
@@ -31,6 +34,14 @@ function setMode(next) {
   $("#forgotPassword").classList.toggle("hidden", mode !== "login");
   $("#resendConfirmation").classList.add("hidden");
   feedback.textContent = "";
+  if (mode === "register" && confirmationEmail && $('input[name="email"]')?.value.trim().toLowerCase() === confirmationEmail) {
+    submit.disabled = true;
+    submit.textContent = "Confirme seu e-mail";
+    $("#resendConfirmation").classList.remove("hidden");
+    feedback.textContent = "Já solicitamos a confirmação deste cadastro. Confira sua caixa de entrada e o spam antes de pedir outro link.";
+  } else {
+    submit.disabled = false;
+  }
 }
 document.querySelectorAll("[data-auth-mode]").forEach((button) => button.addEventListener("click", () => setMode(button.dataset.authMode)));
 
@@ -42,6 +53,13 @@ authForm.addEventListener("submit", async (event) => {
   submit.disabled = true;
   submit.textContent = "Aguarde…";
   feedback.textContent = "";
+  if (mode === "register" && confirmationEmail === email) {
+    feedback.textContent = "A confirmação deste cadastro já foi solicitada. Confira sua caixa de entrada e o spam; use o botão de reenvio após o intervalo indicado.";
+    submit.disabled = true;
+    submit.textContent = "Confirme seu e-mail";
+    $("#resendConfirmation").classList.remove("hidden");
+    return;
+  }
   try {
     if (mode === "register") {
       const name = String(form.get("full_name")).trim();
@@ -52,7 +70,10 @@ authForm.addEventListener("submit", async (event) => {
       if (error) throw error;
       if (data.session) await showDashboard(data.user);
       else {
-        feedback.textContent = "Conta criada. Abra o link enviado ao seu e-mail para confirmar e depois entre na sua conta.";
+        confirmationEmail = email;
+        submit.disabled = true;
+        submit.textContent = "Confirme seu e-mail";
+        feedback.textContent = "Solicitação enviada. Abra o link mais recente enviado ao seu e-mail e confira também o spam. Não tente criar a conta novamente.";
         $("#resendConfirmation").classList.remove("hidden");
       }
     } else {
@@ -62,17 +83,69 @@ authForm.addEventListener("submit", async (event) => {
     }
   } catch (error) {
     feedback.textContent = errorMessage(error);
+    if (mode === "register" && (error?.code === "over_email_send_rate_limit" || /rate limit|too many requests/i.test(error?.message || ""))) {
+      confirmationEmail = email;
+      submit.disabled = true;
+      submit.textContent = "Aguarde para confirmar";
+      $("#resendConfirmation").classList.remove("hidden");
+      feedback.textContent = "O envio de confirmação atingiu o limite temporário. Confira a mensagem mais recente e o spam. Aguarde alguns minutos antes de reenviar; não crie outra conta.";
+      startResendCooldown(180);
+    }
   } finally {
+    if (!(mode === "register" && confirmationEmail === email)) {
+      submit.disabled = false;
+      submit.innerHTML = mode === "register" ? 'Criar minha conta <span>↗</span>' : 'Entrar na minha conta <span>↗</span>';
+    }
+  }
+});
+
+function startResendCooldown(seconds) {
+  clearInterval(resendInterval);
+  resendTimer = seconds;
+  const button = $("#resendConfirmation");
+  button.disabled = true;
+  const update = () => {
+    button.textContent = resendTimer > 0 ? `Aguarde ${resendTimer}s para reenviar` : "Reenviar confirmação de e-mail";
+    if (resendTimer <= 0) {
+      button.disabled = false;
+      clearInterval(resendInterval);
+      resendInterval = null;
+    }
+    resendTimer -= 1;
+  };
+  update();
+  resendInterval = window.setInterval(update, 1000);
+}
+
+$('input[name="email"]')?.addEventListener("input", (event) => {
+  if (confirmationEmail && event.currentTarget.value.trim().toLowerCase() !== confirmationEmail) {
+    confirmationEmail = "";
     submit.disabled = false;
     submit.innerHTML = mode === "register" ? 'Criar minha conta <span>↗</span>' : 'Entrar na minha conta <span>↗</span>';
+    $("#resendConfirmation").classList.add("hidden");
+    feedback.textContent = "";
   }
 });
 
 $("#resendConfirmation").addEventListener("click", async () => {
+  if (resendTimer > 0) return;
   const email = String(new FormData(authForm).get("email") || "").trim().toLowerCase();
   if (!email) { feedback.textContent = "Digite seu e-mail para receber um novo link."; return; }
-  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authRedirect } });
-  feedback.textContent = error ? errorMessage(error) : "Se o cadastro estiver pendente, um novo link será enviado.";
+  const button = $("#resendConfirmation");
+  button.disabled = true;
+  feedback.textContent = "Solicitando um novo link…";
+  try {
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authRedirect } });
+    if (error) throw error;
+    confirmationEmail = email;
+    feedback.textContent = "Se o cadastro estiver pendente, enviaremos um novo link. Confira a caixa de entrada e o spam.";
+    startResendCooldown(60);
+  } catch (error) {
+    feedback.textContent = error?.code === "over_email_send_rate_limit" || /rate limit|too many requests/i.test(error?.message || "")
+      ? "O envio ainda está temporariamente limitado. Confira seu e-mail e aguarde alguns minutos antes de tentar de novo."
+      : errorMessage(error);
+    startResendCooldown(180);
+  }
 });
 
 $("#forgotPassword").addEventListener("click", async () => {
@@ -223,3 +296,4 @@ supabase.auth.onAuthStateChange((event, session) => {
 const { data: { user } } = await supabase.auth.getUser();
 if (user) await showDashboard(user);
 $("#year").textContent = String(new Date().getFullYear());
+
