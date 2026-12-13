@@ -5,13 +5,13 @@ Site estático responsivo com visual grafite e dourado, portal do cliente, paine
 ## Páginas
 
 - `index.html`: apresentação, serviços, galeria e fila pública.
-- `cliente.html`: cadastro com confirmação por e-mail, login, recuperação de senha, avaliação do veículo, acompanhamento e mensagens privadas.
+- `cliente.html`: cadastro com confirmação por e-mail, login, recuperação de senha, avaliação do veículo, acompanhamento e mensagens privadas com aviso por e-mail.
 - `admin.html`: fila de avaliações, retorno ao cliente, início e atualização de serviços, clientes, fila pública e mensagens.
 - `reset-password.html`: criação de nova senha por link de recuperação.
 
 ## Banco e segurança
 
-As migrações criam perfis, papéis de equipe, avaliações, veículos, ordens de serviço, histórico, mensagens e a fila pública. O acesso fica protegido por RLS. Clientes veem seus próprios dados e só podem enviar/editar avaliações abertas. O painel exige um papel em `staff_roles`; ninguém recebe acesso administrativo pelo cadastro público.
+As migrações criam perfis, papéis de equipe, avaliações, veículos, ordens de serviço, histórico, mensagens e a fila pública. O acesso fica protegido por RLS. Clientes veem seus próprios dados e só podem enviar/editar avaliações abertas. O painel exige um papel em `staff_roles`; ninguém recebe acesso administrativo pelo cadastro público. A função `notify-customer-message` envia e-mails transacionais com a identidade visual da Spenciere após novas mensagens.
 
 A chave em `supabase-config.js` é uma chave publicável, limitada por RLS. Nunca coloque uma chave `service_role` no repositório.
 
@@ -32,7 +32,7 @@ Não envie senha, chave do Resend ou chave administrativa pelo chat. A tabela de
 
 ## Configuração necessária para e-mails
 
-O site usa Supabase Auth para confirmação e recuperação de senha. O SMTP personalizado do Resend e a lista de redirecionamento do Auth precisam ser configurados no painel Supabase. O procedimento está em [EMAILS-SETUP.md](EMAILS-SETUP.md). As mensagens prontas ficam em `emails/`.
+O site usa Supabase Auth para confirmação e recuperação de senha. O SMTP personalizado do Resend, a lista de redirecionamento do Auth e os segredos da função de notificações precisam ser configurados no painel Supabase. O procedimento está em [EMAILS-SETUP.md](EMAILS-SETUP.md). Os modelos prontos ficam em `emails/`.
 
 ## Testes locais
 

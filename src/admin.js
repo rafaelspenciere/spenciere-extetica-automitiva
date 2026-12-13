@@ -181,9 +181,14 @@ $("#supportReplyForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentConversation) { $("#supportReplyFeedback").textContent = "Selecione uma conversa."; return; }
   const form = event.currentTarget, body = String(new FormData(form).get("body") || "").trim();
-  const { error } = await supabase.from("customer_messages").insert({ customer_id: currentConversation, sender_id: user.id, sender_role: "staff", body });
-  $("#supportReplyFeedback").textContent = error ? errorMessage(error) : "Resposta enviada.";
-  if (!error) { form.reset(); await loadData(); }
+  const { data, error } = await supabase.from("customer_messages").insert({ customer_id: currentConversation, sender_id: user.id, sender_role: "staff", body }).select("id").single();
+  if (error) { $("#supportReplyFeedback").textContent = errorMessage(error); return; }
+  form.reset();
+  const notification = await supabase.functions.invoke("notify-customer-message", { body: { messageId: data.id } });
+  $("#supportReplyFeedback").textContent = notification.error || !notification.data?.sent
+    ? "Resposta salva na conversa. O aviso por e-mail será ativado quando o Resend estiver configurado."
+    : "Resposta enviada. O cliente também foi avisado por e-mail.";
+  await loadData();
 });
 
 $("#adminLoginForm").addEventListener("submit", async (event) => {

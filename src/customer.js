@@ -159,10 +159,13 @@ function bindDashboard() {
     const note = $("#messageFeedback");
     button.disabled = true;
     try {
-      const { error } = await supabase.from("customer_messages").insert({ customer_id: currentUser.id, sender_id: currentUser.id, sender_role: "customer", body });
+      const { data, error } = await supabase.from("customer_messages").insert({ customer_id: currentUser.id, sender_id: currentUser.id, sender_role: "customer", body }).select("id").single();
       if (error) throw error;
       form.reset();
-      note.textContent = "Mensagem enviada.";
+      const notification = await supabase.functions.invoke("notify-customer-message", { body: { messageId: data.id } });
+      note.textContent = notification.error || !notification.data?.sent
+        ? "Mensagem registrada na sua área. O aviso por e-mail será ativado quando o endereço da empresa e o Resend estiverem configurados."
+        : "Mensagem enviada. A equipe também foi avisada por e-mail.";
       await loadMessages();
     } catch (error) { note.textContent = errorMessage(error); }
     finally { button.disabled = false; }
