@@ -1,5 +1,5 @@
 import {
-  account, appwriteReady, teams, appwriteConfig,
+  account, appwriteReady,
   getStaffMembership, getAppwriteAdminData,
   createAppwriteVehicleAndOrder, updateAppwriteOrderStatus,
   saveAppwriteQueue, uploadAppwriteVehiclePhoto, createAppwritePhotoHistory
@@ -233,7 +233,6 @@ form.addEventListener("submit", async (event) => {
     const status = String(data.get("status") || "received");
     const result = await createAppwriteVehicleAndOrder({
       customer,
-      staffUid: currentUser.$id,
       vehicle: {
         make: String(data.get("make") || "").trim(),
         model: String(data.get("model") || "").trim(),
@@ -288,7 +287,7 @@ $("#vehicleRows").addEventListener("click", async (event) => {
   button.disabled = true;
   button.textContent = "Salvando...";
   try {
-    await updateAppwriteOrderStatus(order, select.value, currentUser.$id);
+    await updateAppwriteOrderStatus(order, select.value);
     await loadData();
   } catch (error) {
     console.error(error);
@@ -310,7 +309,7 @@ $("#queueForm").addEventListener("submit", async (event) => {
     return;
   }
   try {
-    await saveAppwriteQueue({ waitingCount: count, staffUid: currentUser.$id });
+    await saveAppwriteQueue({ waitingCount: count });
     feedback.textContent = "Quantidade pública da fila atualizada.";
     await loadData();
   } catch (error) {
