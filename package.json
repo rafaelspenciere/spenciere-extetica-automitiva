@@ -1,0 +1,13 @@
+{
+  "name": "spenciere-estetica-automotiva",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:security": "node --test tests/firestore-security.test.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.7.0",
+    "firebase-tools": "^14.22.0"
+  }
+}
