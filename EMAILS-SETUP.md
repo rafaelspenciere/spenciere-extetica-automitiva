@@ -33,13 +33,19 @@ Não altere DNS, o domínio principal, os remetentes existentes ou serviços do 
 
 ## 3. Modelos de autenticação e notificação
 
-Em **Authentication → Email Templates**, use:
+Em **Authentication → Emails → Templates**, use:
 
 - **Confirm signup**: `emails/confirm-signup.html`
 - **Reset password**: `emails/reset-password.html`
+- **Invite user**: `emails/invite-user.html`
+- **Magic link or OTP**: `emails/magic-link.html`
+- **Change email address**: `emails/change-email.html`
+- **Reauthentication**: `emails/reauthentication.html`
+- **Password changed** security notification: `emails/password-changed.html`
+- **Email address changed** security notification: `emails/email-address-changed.html`
 - As mensagens do portal usam o modelo escuro/dourado implementado em `supabase/functions/notify-customer-message/index.ts`, com o monograma Spenciere no corpo do e-mail.
 
-Os modelos usam `{{ .ConfirmationURL }}`, variável nativa do Supabase. O link leva à URL de destino passada pelo site e cadastrada no passo 1.
+Os modelos usam as variáveis nativas do Supabase: `{{ .ConfirmationURL }}`, `{{ .Token }}` e `{{ .NewEmail }}`. O link leva à URL de destino passada pelo site e cadastrada no passo 1. Os modelos de notificação de segurança não ativam os alertas; mantenha os controles de envio conforme a preferência da empresa.
 
 ## 4. Foto do remetente na caixa de entrada
 
@@ -48,3 +54,4 @@ O monograma dourado aparece no corpo dos e-mails do portal. A imagem ao lado do 
 ## 5. Verificação real
 
 Cadastre uma conta de teste com um endereço que você controla, confirme que o link chega com remetente Spenciere e que retorna ao portal. Depois teste recuperação de senha. Não teste usando um endereço de cliente.
+
