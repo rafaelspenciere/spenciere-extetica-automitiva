@@ -132,7 +132,8 @@ async function showCustomerArea(user) {
         try { const parsed = JSON.parse(item.photoFileIds || "[]"); return Array.isArray(parsed) ? parsed : []; }
         catch { return []; }
       });
-      const photoLinks = photoIds.length ? '<div class="vehicle-photos">' + photoIds.map((id, index) => '<a href="' + safeText(getAppwriteFileView(id)) + '" target="_blank" rel="noopener">Ver foto ' + (index + 1) + ' ↗</a>').join("") + '</div>' : "";
+      const signedPhotos = await Promise.all(photoIds.map((id) => getAppwriteFileView(id).catch(() => "")));
+      const photoLinks = signedPhotos.some(Boolean) ? '<div class="vehicle-photos">' + signedPhotos.map((url, index) => url ? '<a href="' + safeText(url) + '" target="_blank" rel="noopener">Ver foto ' + (index + 1) + ' ↗</a>' : "").join("") + '</div>' : "";
       const updated = order.updatedAt || order.$updatedAt || order.$createdAt;
       const dateLabel = updated ? new Date(updated).toLocaleDateString("pt-BR") : "Atualização recente";
       const progress = stageProgress(order.status);
@@ -171,7 +172,7 @@ document.querySelectorAll("[data-auth-mode]").forEach((button) => {
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!appwriteReady) {
-    authFeedback.textContent = "O Appwrite ainda não está disponível. Tente novamente em instantes.";
+    authFeedback.textContent = "O Supabase ainda não está disponível. Tente novamente em instantes.";
     return;
   }
   const formData = new FormData(authForm);
@@ -222,7 +223,7 @@ forgotPassword.addEventListener("click", async () => {
     authFeedback.textContent = "Se o endereço estiver cadastrado, você receberá as instruções de recuperação.";
   } catch (error) {
     console.error("Falha na recuperação de senha:", error);
-    authFeedback.textContent = "Não foi possível enviar o e-mail agora. Verifique a configuração de e-mail do Appwrite e tente novamente.";
+    authFeedback.textContent = "Não foi possível enviar o e-mail agora. Verifique a configuração de e-mail do Supabase e tente novamente.";
   }
 });
 
