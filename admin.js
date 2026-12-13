@@ -177,6 +177,7 @@ async function verifyAndLoad(user) {
     $("#toggleVehicleForm").title = canManage() ? "" : "Somente administradores e gerentes podem cadastrar veículos.";
     $("#queueForm button[type='submit']").disabled = !canManage();
     await loadData();
+    await loadSupport();
   } catch (error) {
     console.error("Falha ao validar equipe Appwrite:", error);
     showNotice("Não foi possível validar sua permissão na equipe. Confira a conexão do Appwrite e sua participação na equipe.", true);
