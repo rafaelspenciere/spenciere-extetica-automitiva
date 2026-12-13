@@ -20,7 +20,7 @@ const list = async (tableId, queries = []) => {
   const result = await tablesDB.listRows({
     databaseId: config.databaseId,
     tableId,
-    queries: [...queries, Query.limit(100)]
+    queries: queries.some((item) => String(item).includes("limit")) ? queries : [...queries, Query.limit(100)]
   });
   return result.rows || [];
 };
@@ -125,6 +125,25 @@ export async function getStaffMembership(uid) {
   return (result.memberships || []).find((membership) =>
     membership.userId === uid && membership.confirm === true
   ) || null;
+}
+
+export async function createAppwritePhotoHistory(order, staffUid, fileIds) {
+  return tablesDB.createRow({
+    databaseId: config.databaseId,
+    tableId: table("history"),
+    rowId: ID.unique(),
+    data: {
+      orderId: order.$id,
+      vehicleId: order.vehicleId,
+      status: order.status,
+      title: "Fotos adicionadas ao atendimento",
+      details: "A equipe adicionou fotos para acompanhamento do serviço.",
+      photoFileIds: fileIds,
+      createdBy: staffUid,
+      createdAt: new Date().toISOString()
+    },
+    permissions: [Permission.read(Role.user(order.customerId)), staffRead()]
+  });
 }
 
 export async function getAppwriteAdminData() {
