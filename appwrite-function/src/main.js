@@ -18,7 +18,8 @@ function teamPermission(action, role = "") {
 function makeId() { return crypto.randomUUID().replaceAll("-", "").slice(0, 20); }
 
 async function apiRequest(path, method = "GET", body, apiKey) {
-  const url = new URL(path, endpoint);
+  const base = endpoint.endsWith("/") ? endpoint : endpoint + "/";
+  const url = new URL(path.replace(/^\\/+/, ""), base);
   const response = await fetch(url, {
     method,
     headers: {
@@ -42,7 +43,8 @@ async function apiRequest(path, method = "GET", body, apiKey) {
 }
 
 function queryUrl(path, queries = []) {
-  const url = new URL(path, endpoint);
+  const base = endpoint.endsWith("/") ? endpoint : endpoint + "/";
+  const url = new URL(path.replace(/^\\/+/, ""), base);
   for (const query of queries) url.searchParams.append("queries[]", JSON.stringify(query));
   return url.pathname + url.search;
 }
