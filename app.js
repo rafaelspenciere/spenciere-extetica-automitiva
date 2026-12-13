@@ -21,6 +21,7 @@ const toast = $("#toast");
 let auth = null;
 let db = null;
 let firebaseReady = false;
+let authMode = "login";
 
 function isConfigured() {
   const values = Object.values(firebaseConfig || {});
