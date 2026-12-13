@@ -100,7 +100,7 @@ export async function getAppwriteAdminData() {
   ]);
   const results = [customers, vehicles, orders, queue];
   for (const result of results) if (result.error) throw result.error;
-  return { customers: customers.data || [], vehicles: (vehicles.data || []).map(withLegacyId), orders: (orders.data || []).map(withLegacyId), queue: queue.data };
+  return { customers: (customers.data || []).map(row => ({ ...row, authUid: row.id })), vehicles: (vehicles.data || []).map(withLegacyId), orders: (orders.data || []).map(withLegacyId), queue: queue.data };
 }
 export async function createAppwriteVehicleAndOrder({ customer, vehicle, order }) {
   const customerId = customer.authUid || customer.id;
