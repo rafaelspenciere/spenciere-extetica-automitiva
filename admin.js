@@ -178,13 +178,13 @@ async function verifyAndLoad(user) {
     await loadData();
     await loadSupport();
   } catch (error) {
-    console.error("Falha ao validar equipe Appwrite:", error);
+    console.error("Falha ao validar equipe Supabase:", error);
     showNotice("Não foi possível validar sua permissão na equipe. Confira a conexão do Supabase e sua participação na equipe.", true);
   }
 }
 
 if (!appwriteReady) {
-  showNotice("O Appwrite ainda não está configurado para este site.");
+  showNotice("O Supabase ainda não está configurado para este site.");
 } else {
   account.get().then(verifyAndLoad).catch(() => {
     $("#adminEmail").textContent = "Não conectado";
@@ -274,7 +274,7 @@ form.addEventListener("submit", async (event) => {
     await loadData();
   } catch (error) {
     console.error("Falha ao cadastrar veículo:", error);
-    feedback.textContent = error.message || "Não foi possível salvar. Verifique as permissões da equipe no Appwrite.";
+    feedback.textContent = error.message || "Não foi possível salvar. Verifique as permissões da equipe no Supabase.";
   } finally {
     submit.disabled = false;
     submit.textContent = "Salvar veículo";
