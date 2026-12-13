@@ -34,4 +34,16 @@ A interface nunca concede privilégios administrativos a partir de um campo edit
 As regras impedem que clientes consultem veículos de outras pessoas. A fila pública deve usar apenas dados agregados e não identificáveis.
 
 ## Situação desta primeira versão
-A página institucional, navegação mobile, modal de conta, estrutura de login/cadastro/recuperação e leitura privada dos veículos estão no código. O Firebase ainda precisa ser configurado no arquivo local e no Console para que a autenticação e os dados funcionem. O painel administrativo completo, cadastro de veículos pela equipe, upload de fotos, fila pública e estatísticas serão implementados nas próximas etapas. Não há dados de clientes de demonstração.
+A página institucional, navegação mobile, modal de conta, estrutura de login/cadastro/recuperação e leitura privada dos veículos estão no código. O Firebase ainda precisa ser configurado no arquivo local e no Console para que a autenticação e os dados funcionem. O painel administrativo inicial está em `admin.html`: permite consultar clientes, cadastrar veículos, enviar fotos, atualizar etapas e definir a posição privada de cada cliente na fila. A quantidade agregada da fila pode ser publicada em `public_queue/current`. Não há dados de clientes de demonstração.
+
+## Conceder acesso administrativo
+A conta só terá acesso ao painel depois de receber a custom claim `admin: true`. Isso é intencional: não é seguro permitir que alguém vire administrador alterando um campo pelo navegador.
+
+1. Crie a conta normalmente pelo site.
+2. Em um computador confiável, instale Node.js e execute `npm install firebase-admin`.
+3. No Firebase Console, gere uma chave de conta de serviço para uso local e guarde o arquivo fora da pasta pública do site. Nunca envie esse arquivo ao GitHub.
+4. No PowerShell, defina `$env:GOOGLE_APPLICATION_CREDENTIALS="C:\caminho\seguro\service-account.json"` e `$env:ADMIN_EMAIL="seu-email"`.
+5. Execute `node scripts/set-admin-claim.mjs`.
+6. Saia e entre novamente no site. Acesse `admin.html`.
+
+A chave de conta de serviço dá acesso privilegiado ao projeto. Proteja-a e não a compartilhe.
