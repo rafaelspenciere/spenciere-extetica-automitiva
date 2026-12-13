@@ -272,3 +272,4 @@ async function loadPublicQueue() {
   }
 }
 loadPublicQueue();
+window.setInterval(() => { if (!document.hidden) loadPublicQueue(); }, 60000);
