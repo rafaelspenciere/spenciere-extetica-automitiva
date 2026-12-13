@@ -11,7 +11,7 @@ export const account = new Account(client);
 export const tablesDB = new TablesDB(client);
 export const storage = new Storage(client);
 export const functions = new Functions(client);
-export const appwriteReady = Boolean(config.endpoint && config.projectId && config.databaseId);
+export const appwriteReady = Boolean(config.endpoint && config.projectId && config.databaseId && config.functionId);
 
 const table = (key) => config.tables[key];
 const ownerRead = (uid) => [Permission.read(Role.user(uid))];
