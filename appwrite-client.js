@@ -20,7 +20,7 @@ const staffRead = () => Permission.read(Role.team(config.staffTeamId));
 async function callSecureApi(path, method = "GET", data = {}) {
   const execution = await functions.createExecution({
     functionId: config.functionId,
-    body: method === "GET" ? "" : JSON.stringify(data),
+    body: JSON.stringify({ ...data, __route: path }),
     path,
     method,
     async: false,
