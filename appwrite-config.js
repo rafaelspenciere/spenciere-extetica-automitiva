@@ -12,5 +12,6 @@ export const appwriteConfig = {
     queue: "queue_settings"
   },
   storage: { vehiclePhotos: "vehicle_photos" },
-  staffTeamId: "spenciere_staff"
+  staffTeamId: "spenciere_staff",
+  functionId: "spenciere_api"
 };
