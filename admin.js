@@ -221,18 +221,31 @@ form.addEventListener("submit", async (event) => {
       updatedAt: serverTimestamp()
     });
     const photos = data.getAll("photos").filter((file) => file instanceof File && file.size > 0);
-    const photoUrls = [];
-    for (const file of photos) {
-      if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) continue;
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const photoRef = ref(storage, "vehicles/" + ownerUid + "/" + vehicleRef.id + "_" + Date.now() + "_" + safeName);
-      await uploadBytes(photoRef, file);
-      photoUrls.push(await getDownloadURL(photoRef));
+    let photoWarning = "";
+    if (photos.length) {
+      try {
+        const photoUrls = [];
+        for (const file of photos) {
+          if (!file.type.startsWith("image/")) {
+            throw new Error("Um dos arquivos selecionados não é uma imagem.");
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            throw new Error("Cada imagem deve ter no máximo 10 MB.");
+          }
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const photoRef = ref(storage, "vehicles/" + ownerUid + "/" + vehicleRef.id + "_" + Date.now() + "_" + safeName);
+          await uploadBytes(photoRef, file);
+          photoUrls.push(await getDownloadURL(photoRef));
+        }
+        if (photoUrls.length) {
+          await updateDoc(vehicleRef, { photos: photoUrls, updatedAt: serverTimestamp() });
+        }
+      } catch (photoError) {
+        console.warn("Veículo salvo, mas as fotos não puderam ser enviadas:", photoError);
+        photoWarning = " O veículo foi salvo, mas as fotos não foram enviadas. O Firebase Storage ainda precisa ser ativado.";
+      }
     }
-    if (photoUrls.length) {
-      await updateDoc(vehicleRef, { photos: photoUrls, updatedAt: serverTimestamp() });
-    }
-    feedback.textContent = "Veículo cadastrado com sucesso.";
+    feedback.textContent = "Veículo cadastrado com sucesso." + photoWarning;
     form.reset();
     form.classList.add("hidden");
     await loadData();
