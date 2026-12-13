@@ -1,9 +1,9 @@
 import {
-  account, SupabaseReady,
-  getStaffMembership, getSupabaseAdminData,
-  createSupabaseVehicleAndOrder, updateSupabaseOrderStatus,
-  saveSupabaseQueue, uploadSupabaseVehiclePhoto, createSupabasePhotoHistory, getAdminSupportMessages, sendAdminSupportMessage
-} from "./Supabase-client.js";
+  account, appwriteReady,
+  getStaffMembership, getAppwriteAdminData,
+  createAppwriteVehicleAndOrder, updateAppwriteOrderStatus,
+  saveAppwriteQueue, uploadAppwriteVehiclePhoto, createAppwritePhotoHistory, getAdminSupportMessages, sendAdminSupportMessage
+} from "./appwrite-client.js";
 
 const $ = (selector) => document.querySelector(selector);
 const notice = $("#adminNotice");
@@ -82,7 +82,7 @@ function renderLogin() {
 }
 
 async function loadData() {
-  const data = await getSupabaseAdminData();
+  const data = await getAppwriteAdminData();
   customers = data.customers;
   vehicles = data.vehicles;
   orders = data.orders;
@@ -178,13 +178,13 @@ async function verifyAndLoad(user) {
     await loadData();
     await loadSupport();
   } catch (error) {
-    console.error("Falha ao validar equipe Supabase:", error);
+    console.error("Falha ao validar equipe Appwrite:", error);
     showNotice("Não foi possível validar sua permissão na equipe. Confira a conexão do Supabase e sua participação na equipe.", true);
   }
 }
 
-if (!SupabaseReady) {
-  showNotice("O Supabase ainda não está configurado para este site.");
+if (!appwriteReady) {
+  showNotice("O Appwrite ainda não está configurado para este site.");
 } else {
   account.get().then(verifyAndLoad).catch(() => {
     $("#adminEmail").textContent = "Não conectado";
@@ -198,7 +198,7 @@ $("#adminSignOut").addEventListener("click", async () => {
 });
 
 $("#refreshData").addEventListener("click", async () => {
-  try { await loadData(); } catch (error) { showNotice("Falha ao atualizar os dados. Verifique as permissões Supabase.", true); }
+  try { await loadData(); } catch (error) { showNotice("Falha ao atualizar os dados. Verifique as permissões do Supabase.", true); }
 });
 
 $("#toggleVehicleForm").addEventListener("click", () => {
@@ -231,7 +231,7 @@ form.addEventListener("submit", async (event) => {
   feedback.textContent = "";
   try {
     const status = String(data.get("status") || "received");
-    const result = await createSupabaseVehicleAndOrder({
+    const result = await createAppwriteVehicleAndOrder({
       customer,
       vehicle: {
         make: String(data.get("make") || "").trim(),
@@ -258,10 +258,10 @@ form.addEventListener("submit", async (event) => {
       try {
         const fileIds = [];
         for (const file of photos) {
-          const uploaded = await uploadSupabaseVehiclePhoto(file, customer.authUid);
+          const uploaded = await uploadAppwriteVehiclePhoto(file, customer.authUid);
           fileIds.push(uploaded.$id);
         }
-        await createSupabasePhotoHistory(result.order, currentUser.$id, fileIds);
+        await createAppwritePhotoHistory(result.order, currentUser.$id, fileIds);
       } catch (photoError) {
         console.error("Upload de fotos falhou:", photoError);
         warning = " O veículo foi salvo, mas uma ou mais fotos não foram enviadas.";
@@ -274,7 +274,7 @@ form.addEventListener("submit", async (event) => {
     await loadData();
   } catch (error) {
     console.error("Falha ao cadastrar veículo:", error);
-    feedback.textContent = error.message || "Não foi possível salvar. Verifique as permissões da equipe no Supabase.";
+    feedback.textContent = error.message || "Não foi possível salvar. Verifique as permissões da equipe no Appwrite.";
   } finally {
     submit.disabled = false;
     submit.textContent = "Salvar veículo";
@@ -290,7 +290,7 @@ $("#vehicleRows").addEventListener("click", async (event) => {
   button.disabled = true;
   button.textContent = "Salvando...";
   try {
-    await updateSupabaseOrderStatus(order, select.value);
+    await updateAppwriteOrderStatus(order, select.value);
     await loadData();
   } catch (error) {
     console.error(error);
@@ -312,7 +312,7 @@ $("#queueForm").addEventListener("submit", async (event) => {
     return;
   }
   try {
-    await saveSupabaseQueue({ waitingCount: count });
+    await saveAppwriteQueue({ waitingCount: count });
     feedback.textContent = "Quantidade pública da fila atualizada.";
     await loadData();
   } catch (error) {
