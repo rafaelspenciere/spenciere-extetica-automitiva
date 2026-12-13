@@ -25,3 +25,11 @@
   background: #c9a96a;
   box-shadow: 0 0 12px rgba(201,169,106,.55);
 }
+
+/* Refinamento global de navegação e contraste */
+.site-header{background:linear-gradient(180deg,rgba(8,9,11,.96),rgba(8,9,11,.78));backdrop-filter:blur(14px);border-bottom:1px solid rgba(201,169,106,.28);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.main-nav>a{color:#f0eee8;text-shadow:0 1px 8px #000;font-weight:600}
+.main-nav>a:hover{color:var(--gold2)}
+.nav-login{background:rgba(201,169,106,.12);color:#f0d9a9;border-color:rgba(225,196,138,.85);font-weight:700}
+.nav-login:hover{background:var(--gold);color:#171512}
+@media(max-width:800px){.site-header{background:rgba(9,10,12,.97)}.main-nav{background:#111316;border:1px solid rgba(201,169,106,.35);box-shadow:0 18px 45px #000b}.main-nav>a{color:#f3f0e9}.main-nav .nav-login{width:100%}}
