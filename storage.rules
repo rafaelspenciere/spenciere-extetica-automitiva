@@ -4,14 +4,22 @@ service firebase.storage {
     function signedIn() {
       return request.auth != null;
     }
+
     function isAdmin() {
       return signedIn() && request.auth.token.admin == true;
     }
+
     match /vehicles/{ownerUid}/{fileName} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == ownerUid);
-      allow write: if isAdmin() && request.resource != null
-        && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+
+      allow create, update: if isAdmin()
+        && request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+
+      allow delete: if isAdmin();
     }
+
+    // Todos os outros caminhos ficam privados por padrão.
   }
 }
