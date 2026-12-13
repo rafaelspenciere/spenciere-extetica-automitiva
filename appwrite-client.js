@@ -41,12 +41,12 @@ export const account = {
   },
   async create({ email, password, name }) {
     const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name } } });
-    if (error) throw error;
+    if (error) throw new Error(authErrorMessage(error, "Não foi possível criar sua conta."));
     return normalizeUser(data.user);
   },
   async createEmailPasswordSession({ email, password }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error) throw error;
+    if (error) throw new Error(authErrorMessage(error, "Não foi possível entrar na sua conta."));
     return normalizeUser(data.user);
   },
   async deleteSession() {
@@ -67,8 +67,9 @@ const withLegacyId = (row) => row ? ({ ...row, $id: row.id, $createdAt: row.crea
 
 export async function registerAppwriteCustomer({ name, email, password, phone = "" }) {
   const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name, phone } } });
-  if (error) throw error;
-  if (!data.session) throw new Error("Cadastro iniciado. Confirme seu e-mail para ativar a conta e depois entre no portal.");
+  if (error) throw new Error(authErrorMessage(error, "Não foi possível criar sua conta."));
+  if (!data.user) throw new Error("O Supabase não confirmou a criação da conta. Tente novamente.");
+  if (!data.session) throw new Error("Conta criada! Enviamos um link de confirmação para seu e-mail. Confirme o endereço e depois entre no portal.");
   await ensureAppwriteCustomerProfile(normalizeUser(data.user), { name, phone });
   return normalizeUser(data.user);
 }
@@ -89,7 +90,7 @@ export async function ensureAppwriteCustomerProfile(user, extra = {}) {
 }
 export async function loginAppwriteCustomer({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-  if (error) throw error;
+  if (error) throw new Error(authErrorMessage(error, "Não foi possível entrar na sua conta."));
   await ensureAppwriteCustomerProfile(normalizeUser(data.user));
   return normalizeUser(data.user);
 }
