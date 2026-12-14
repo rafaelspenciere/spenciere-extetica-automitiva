@@ -188,7 +188,7 @@ async function loadMessages() {
   const { data, error } = await supabase.from("customer_messages").select("*").order("created_at", { ascending: true });
   if (error) throw error;
   $("#messageList").innerHTML = data.length ? data.map((message) => `
-    <article class="message-item ${message.sender_id === currentUser.id ? "mine" : ""}"><small>${message.sender_role === "staff" ? "Equipe Spenciere" : "Você"} · ${new Date(message.created_at).toLocaleString("pt-BR")}</small>${esc(message.body)}</article>`).join("") : '<p class="support-empty">Ainda não há mensagens. Você pode enviar uma dúvida para a equipe.</p>';
+    <article class="message-item ${message.sender_role === "customer" ? "mine" : "team"}"><small>${message.sender_role === "staff" ? "Equipe Spenciere" : "Você"} · ${new Date(message.created_at).toLocaleString("pt-BR")}</small>${esc(message.body)}</article>`).join("") : '<p class="support-empty">Ainda não há mensagens. Você pode enviar uma dúvida para a equipe.</p>';
 }
 
 function bindDashboard() {
