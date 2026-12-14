@@ -5,6 +5,17 @@ export const supabase = createClient(supabaseConfig.url, supabaseConfig.publisha
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
+// Keep the staff portal session separate from the customer session so both
+// accounts can stay signed in at the same time in one browser.
+export const adminSupabase = createClient(supabaseConfig.url, supabaseConfig.publishableKey, {
+  auth: {
+    storageKey: "spenciere-admin-auth",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
+
 export const statusLabels = {
   new: "Recebida", in_review: "Em avaliação", awaiting_info: "Aguardando você",
   quoted: "Orçamento pronto", approved: "Serviço aprovado", closed: "Concluída",
