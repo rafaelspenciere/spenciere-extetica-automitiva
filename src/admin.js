@@ -1,4 +1,4 @@
-import { supabase, statusLabels, errorMessage } from "../supabase-client.js";
+import { adminSupabase as supabase, statusLabels, errorMessage } from "../supabase-client.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
